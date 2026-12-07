@@ -1,0 +1,28 @@
+{
+  "review": {
+    "date": "2026-11-28",
+    "id": 17,
+    "images": [
+      {
+        "id": 19,
+        "url": "203/17/e51690a2-eb8c-4643-913c-1ce5396ed932.heic"
+      }
+    ],
+    "product": {
+      "company": "종근당건강",
+      "id": 203,
+      "name": "락토핏 생유산균 이뮨 맥스 19",
+      "productType": "건강기능식품",
+      "viewCount": 12
+    },
+    "rate": 3,
+    "review": "그냥 평범한 유산균 그 이상도 이하도 아님",
+    "updated": false,
+    "user": {
+      "email": "jannie526@naver.com",
+      "id": 181,
+      "nickname": "user357414"
+    }
+  },
+  "success": true
+}

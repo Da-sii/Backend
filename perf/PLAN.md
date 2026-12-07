@@ -1,0 +1,215 @@
+# N+1 쿼리 리팩토링 작업 계획 (#294)
+
+> 측정 방법과 before 수치는 [BENCHMARK.md](BENCHMARK.md)를 보세요.
+
+## 1. 배경
+
+- 주요 조회 API에서 목록 항목마다 쿼리가 따로 나가는 **N+1 패턴**이 확인됐어요.
+  `product_main`은 요청 한 번에 쿼리 61개, `product_list`·`search`·`ranking`은 32개예요.
+- 응답시간의 약 89%가 쿼리 시간이고, 쿼리 1개당 약 14ms가 들어요. 이 시간은 대부분 DB 왕복으로 추정돼요.
+  **SQL이 무거워서가 아니라 왕복을 너무 많이 해서 느린 구조**라서, 쿼리 수를 줄이면 응답시간도 거의 비례해서 줄어요.
+- 이전에 #268에서 리팩토링을 시도했지만 main에 머지되지 않았어요. 이번에는 현재 main(`3887029`)에서 처음부터 다시 진행해요.
+
+## 2. 범위
+
+**리팩토링 대상 (N+1 의심 7개 + product_detail)**
+
+| 엔드포인트 | before 쿼리 수 | 반복되는 쿼리 |
+|---|---:|---|
+| product_main | 61 | 소분류마다 중분류·대분류 조회, 제품마다 대표 이미지 조회 |
+| product_list | 32 | 제품마다 대표 이미지, 리뷰 COUNT, 리뷰 AVG |
+| product_search | 32 | 위와 같음 |
+| product_ranking | 32 | 위와 같음 |
+| product_category | 12 | 대분류마다 중분류, 중분류마다 소분류 조회 |
+| review_rating_stats | 8 | 별점(1~5)마다 COUNT |
+| random_products | 7 | 제품마다 대표 이미지 조회 |
+| product_detail | 19 | 반복은 아니지만 필드마다 쿼리가 따로 나가요 (아래 참고) |
+
+**product_detail을 포함한 이유:** API 하나에서 쿼리가 19개 나가는 건 N+1이 아니더라도 줄일 가치가 있어요.
+기능을 추가하면서 N+1을 피하려고 `prefetch_related`를 늘린 것이 오히려 쿼리 수를 늘린 것으로 보여요.
+prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조회하는 상세 API에서는 이 비용이 그대로 드러나요.
+현재 쿼리가 나가는 곳(코드 기준, 정확한 구성은 작업을 시작할 때 쿼리 로그로 확인):
+
+- 조회와 prefetch: 제품, 성분→성분→가이드, 이미지, 리뷰
+- 조회수 기록(`record_view`): viewCount UPDATE, daily_view 조회·생성·갱신. **부작용이라 동작은 그대로 유지**해야 해요
+- serializer: 리뷰 이미지, 리뷰 평균(`aggregate`는 prefetch를 쓰지 않음), 소분류, 기타원료 수, 랭킹 계산, 로그인 시 내 리뷰 여부
+
+**범위 밖:** 데이터를 변경하는 API(POST/PUT/DELETE), 외부 API를 호출하는 쿠팡 리다이렉트.
+**조건부:** benchmark에서 제외한 3개(mypage_user_info, user_reviews, review_user_check)는 리팩토링이 그 코드를 건드릴 때만 테스트에 넣어요 (8장).
+
+## 3. 검증 기준
+
+### 3-1. 정합성: 필수 통과
+
+**리팩토링 전후 API 응답 JSON이 완전히 같아야 해요.**
+
+- 운영 DB가 아니라, 테스트할 때마다 Django가 새로 만드는 **빈 테스트 DB에 가상 데이터셋**을 넣어요 (4장).
+  데이터가 절대 바뀌지 않아야, 응답이 달라졌을 때 코드 때문이라고 확신할 수 있어요.
+- **리팩토링 전 코드로 응답을 정답(golden) 파일로 한 번 기록**해요. 기록한 정답은 커밋해요.
+- 리팩토링한 뒤에는 같은 데이터로 호출한 응답이 정답과 같은지 비교해요.
+- **"같다"의 정의:** 키, 값, 타입(`null`과 `0`, 정수와 실수), 목록 순서까지 모두 같아야 해요.
+  응답을 JSON 텍스트로 바꿔 비교해서 `3`과 `3.0` 같은 차이도 잡아요.
+  랜덤 결과를 쓰는 부분(random_products, main의 randomGuides)은 후보가 전부 반환되도록 데이터를 맞추고, id 순으로 정렬한 뒤 똑같이 비교해요.
+- **부작용 유지:** product_detail은 계속 viewCount를 1 올리고 daily_view를 기록해야 해요.
+- 정답은 응답을 일부러 바꿀 때만 다시 기록해요. 리팩토링에서는 그런 일이 없어야 해요.
+
+고정 데이터에는 리팩토링에서 흔히 생기는 버그를 잡을 경우를 일부러 넣어요.
+
+| 경우 | 잡으려는 버그 |
+|---|---|
+| 리뷰 0개, 이미지 0개인 제품 | 평균 `null`이 `0`이 되거나, 이미지 `null` 처리가 바뀌는 문제 |
+| 리뷰 여러 개와 이미지 여러 개를 함께 가진 제품 | `annotate`를 여러 개 붙일 때 JOIN 때문에 COUNT·SUM이 곱해지는 문제 (예: 리뷰 3 × 이미지 2 → 리뷰 수 6). 랭킹은 이미 `Sum("daily_views__views")`를 쓰고 있어서 특히 주의해야 해요 |
+| 조회수나 리뷰 수가 같은 제품 | 정렬 순서가 바뀌는 문제 (현재는 `id`로 동점을 정렬) |
+| 대분류·중분류·소분류가 여러 개인 구조 | 카테고리 묶음과 순서가 바뀌는 문제 |
+
+### 3-2. 쿼리 수: 필수 통과
+
+엔드포인트의 구조에 따라 판정 방법이 두 가지예요.
+
+| 판정 방법 | 대상 | 이유 |
+|---|---|---|
+| **데이터가 늘어도 쿼리 수가 그대로** | product_list, product_search, product_ranking, product_main, product_category, product_detail | 제품·소분류·카테고리 수만큼 쿼리가 늘어나는 구조예요. 데이터를 늘려도 쿼리 수가 같으면 N+1이 해결된 거예요. product_detail은 제품이 속한 소분류 수만큼 랭킹 쿼리가 늘어나요 |
+| **before보다 줄었는지** | review_rating_stats, random_products, product_detail | 데이터가 늘어도 쿼리 수가 원래 변하지 않는 구조예요. rating_stats는 별점 1~5마다 1번씩 고정이고, random_products는 최대 3개만 조회해요. 그래서 위 방법으로는 판정이 안 돼요 |
+
+- 테스트는 리팩토링 전 코드에서 **실패하도록** 먼저 작성하고 `expectedFailure`로 표시해요. 작업 단위를 끝낼 때마다 표시를 떼서 "이 단위가 끝났다"를 테스트로 확인해요.
+  (표시가 남아 있는데 테스트가 통과하면 unittest가 "예상하지 못한 성공"으로 실패 처리해요. 그래서 표시를 떼는 걸 잊을 수 없어요.)
+- 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막아요.
+- 목표치(운영 DB 기준, 대략): main은 한 자릿수, list·search·ranking은 5개 안팎, category는 3개 안팎, rating_stats와 random_products는 3~4개.
+  목표치는 방향을 잡기 위한 참고이고, 합격 기준은 위 표예요.
+
+### 3-3. 응답시간: 보고만 해요
+
+- 운영 서울 DB에서 benchmark로 **before와 after를 같은 날 연달아** 측정해서 BENCHMARK.md에 기록해요.
+- 날마다 최대 26%까지 흔들려서 합격/불합격 기준으로 쓰지 않아요.
+
+### 3-4. 테스트를 쓰는 이유
+
+운영 DB 스냅샷 비교(`perf/snapshots/`)로도 확인할 수는 있지만, 이번 작업의 합격 기준으로 쓰기에는 한계가 있어요.
+
+- 조회수와 리뷰가 계속 바뀌어서, 리팩토링과 상관없는 차이가 섞여요.
+- 리뷰 0개나 동점 같은 예외 경우가 운영 데이터에 있다는 보장이 없어요.
+- 매번 운영 DB에 접속해야 해요. 테스트는 로컬에서 몇 초면 끝나요.
+
+그래서 테스트는 **최소한으로** 만들어요. 정답 비교와 쿼리 수 증가 여부 확인, 이 두 가지만 넣어요.
+운영 스냅샷은 참고용으로만 써요.
+
+## 4. 테스트 데이터와 실행 방법
+
+### 4-1. 응답이 흔들리지 않게 막아둔 것
+
+정답 비교는 **코드가 그대로면 응답도 항상 같아야** 의미가 있어요. 그런데 코드가 같아도 응답이 달라지는 경우가 세 가지 있어서, 데이터를 만들 때 미리 막아둬요.
+
+| 흔들리는 이유 | 쉽게 말하면 | 막는 방법 |
+|---|---|---|
+| 자동 번호(id) | DB가 번호를 1, 2, 3… 자동으로 붙이는데, 앞 테스트가 번호를 써버리면 같은 제품이 다른 번호가 돼요 | 모든 데이터의 번호를 직접 지정해요 (제품 1001~1012 등) |
+| "오늘" 기준 계산 | 랭킹·메인은 "오늘", "어제" 조회수로 계산하는데, 정답을 기록한 날과 테스트하는 날이 다르면 결과가 달라져요 | 조회수를 "오늘", "어제", "10일 전"처럼 **실행하는 날 기준**으로 넣어요 |
+| 랜덤 선택 | 메인의 추천 가이드와 random_products는 매번 무작위로 골라요 | 후보 수를 반환 개수 이하로 만들어 항상 전부 나오게 하고, id 순으로 정렬해서 비교해요 |
+
+### 4-2. 가상 데이터셋 (`products/tests/fixtures.py`)
+
+| 데이터 | 구성 | 확인하려는 것 |
+|---|---|---|
+| 카테고리 | 대분류 3 (중분류 없는 대분류 1 포함) / 중분류 3 / 소분류 6 (`전체`, 연결된 제품 없는 소분류 포함) | 카테고리 트리 묶음·순서, `전체` 제외, 조회수 합계 0 처리 |
+| 제품 12개 | 1001: 리뷰 3·이미지 2·리뷰 이미지 7·소분류 2 / 1002: 리뷰·이미지·조회수 모두 0 / 1003: 별점 4·3·3 / 1004·1005: 조회수·리뷰 동점 / 그 외 다양 | JOIN 곱셈 버그, `null` 처리, 반올림, 동점 정렬, 페이지 넘김(10개 초과) |
+| 조회수 | 오늘 / 어제 / 2~29일 전 / 31~60일 전 / 조회수 없음 | daily·monthly 랭킹, rankDiff(상승·하락·새로 진입), 30일 범위 경계 |
+| 성분 | 해시태그가 겹치는 성분, 권장량 없는 성분, 가이드 없는 성분, 기타원료 2 | 해시태그 중복 제거·순서, 적정/미만/초과/unknown, guideId null |
+| 사용자 3명 | 리뷰어 2명 + 리뷰 안 쓴 제품이 정확히 3개인 사용자 | 내 리뷰 여부, random_products |
+
+### 4-3. 정답 비교 케이스 (21개 + 부작용 2개)
+
+| 엔드포인트 | 케이스 |
+|---|---|
+| product_list | 기본, `sort=review_desc`, `smallCategory`, `bigCategory`, `page=2` |
+| product_search | 검색어 없음, 띄어쓰기 무시 검색, `tag`, `sort=review_desc` |
+| product_ranking | `daily`, `monthly`, `category` |
+| product_main | 비로그인 |
+| product_category | 트리 전체 |
+| product_detail | 데이터 많은 제품, 빈 제품, 로그인한 리뷰 작성자 (`isMyReview`) + **조회수 증가·daily_view 생성 확인** |
+| review_rating_stats | 리뷰 많은 제품, 리뷰 없는 제품, 반올림 |
+| random_products | 로그인 사용자 |
+
+### 4-4. 실행 방법
+
+```bash
+# 정답 기록 (리팩토링 전 코드에서 한 번만)
+UPDATE_GOLDEN=1 python manage.py test products review
+
+# 정답 비교 (작업 단위마다)
+python manage.py test products review
+```
+
+- 테스트 DB는 `.env`의 **로컬 PostgreSQL**에 `test_dasii_db`로 만들어졌다가 지워져요. 운영 DB에는 들어가지 않아요.
+- DB 주소가 로컬이 아니면 테스트가 시작 전에 멈춰요 (`products/tests/support.py`). 운영 DB 환경변수를 덮어쓴 상태로 실행하는 실수를 막기 위해서예요.
+- 로컬 DB 계정(`dasii_user`)에 **DB 생성 권한(CREATEDB)**이 있어야 해요.
+
+## 5. 작업 단위
+
+작업은 API 하나씩이 아니라 **N+1 원인이 같은 것끼리** 묶어서 진행해요. 같은 코드를 고치면 함께 해결되기 때문이에요.
+
+| 단위 | 대상 | 공통 원인 |
+|---|---|---|
+| 1 | product_list, product_search, product_ranking | 제품마다 이미지, 리뷰 수, 평균 조회 |
+| 2 | product_main | 소분류마다 중분류·대분류 조회, 제품 이미지 |
+| 3 | product_category | 카테고리 계층 조회 |
+| 4 | review_rating_stats | 별점별 COUNT 5번 |
+| 5 | random_products | 제품마다 이미지 조회 |
+| 6 | product_detail | 필드마다 따로 나가는 집계·prefetch 쿼리 |
+
+단위 하나를 끝낼 때마다:
+
+1. 테스트를 **전체** 실행해요. 공유 serializer를 고쳐서 다른 API가 깨지지 않았는지도 함께 확인돼요.
+2. 통과하면 그 단위만 커밋해요 (`refactor: ...(#294)`). 문제가 생기면 그 커밋만 되돌리면 돼요.
+
+## 6. 진행 순서와 상태
+
+- [x] 측정 스크립트 작성 (`products/management/commands/benchmark_endpoints.py`)
+- [x] rollback 안전 검증 (product_detail 33회 호출, DB 변화 없음)
+- [x] before 측정 (2026-12-07, `3887029`) 및 이전 측정값과 대조
+- [x] 미결정 사항 결정 (2026-12-07, 8장)
+- [x] 테스트 데이터 구성안 확정 (4장)
+- [x] 정답 비교 테스트 작성 (`products/tests/test_golden.py`, `review/tests/test_golden.py`)
+- [ ] 로컬 DB 계정에 CREATEDB 권한 부여 ← **진행 중: 사용자 확인 대기**
+- [ ] **리팩토링 전 코드로** 정답 기록 → 두 번 실행해서 결과가 흔들리지 않는지 확인
+- [ ] 쿼리 수 테스트 작성 (`expectedFailure`로 시작)
+- [ ] 테스트·정답 커밋
+- [ ] 단위 1: list / search / ranking
+- [ ] 단위 2: main
+- [ ] 단위 3: category
+- [ ] 단위 4: rating_stats
+- [ ] 단위 5: random_products
+- [ ] 단위 6: product_detail
+- [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정
+- [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록
+
+## 7. 작업 규칙
+
+- 브랜치: `refactor/#294_query`
+- 커밋 메시지: `type: 설명(#294)`. 작업 단위마다 커밋 1개.
+- 리팩토링은 응답을 바꾸지 않아요. 응답을 바꿔야 하는 상황이 생기면 작업을 멈추고 먼저 논의해요.
+- 어드민 코드(`products/admin_views.py` 등)는 이번 범위에 포함하지 않아요.
+
+## 8. 결정 사항 (2026-12-07)
+
+| 항목 | 결정 | 이유 |
+|---|---|---|
+| product_detail 포함 여부 | **포함** (작업 단위 6) | 쿼리 19개는 N+1이 아니어도 많아요. 기능을 추가하면서 늘어난 prefetch·집계 쿼리를 함께 정리해요 |
+| benchmark에서 제외한 3개 (mypage_user_info, user_reviews, review_user_check) | **리팩토링이 그 코드를 건드릴 때만** 테스트에 넣어요 | 이번 대상이 아니면 테스트를 늘릴 필요가 없어요. 건드리게 되면 테스트 DB에 리뷰가 있는 로그인 사용자를 만들어 검증해요 |
+| 테스트와 정답 파일 위치 | 앱별 `tests/` 패키지 + `tests/golden/` | 아래 참고 |
+
+**테스트 파일 위치**
+
+```
+products/tests/            ← 기존 products/tests.py(빈 파일)를 패키지로 바꿔요
+  __init__.py              ← 로컬 DB 확인 (support 불러오기)
+  support.py               ← 로컬 DB 확인, 정답 비교·기록 도구
+  fixtures.py              ← 가상 데이터셋
+  test_golden.py           ← 정답 비교 + 상세 조회 부작용
+  test_query_counts.py     ← 쿼리 수 (작성 예정)
+  golden/*.json            ← 리팩토링 전 코드로 기록한 정답 응답
+review/tests/              ← review_rating_stats, random_products용
+  __init__.py
+  test_golden.py
+  golden/*.json
+```
+
+`products/tests.py`와 `products/tests/`는 함께 있을 수 없어서, 빈 파일인 `products/tests.py`는 지워요.

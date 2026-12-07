@@ -1,0 +1,24 @@
+{
+  "current_page_images": 4,
+  "image_urls": [
+    {
+      "id": 19,
+      "url": "203/17/e51690a2-eb8c-4643-913c-1ce5396ed932.heic"
+    },
+    {
+      "id": 17,
+      "url": "203/15/f3e62bee-1147-4036-b06e-7f879cf0cc66.heic"
+    },
+    {
+      "id": 16,
+      "url": "203/14/92201466-4734-429d-a1aa-2a56745b9c5b.heic"
+    },
+    {
+      "id": 15,
+      "url": "203/13/d06f2de8-e3f8-417c-8e14-ac0c65e6f22e.jpg"
+    }
+  ],
+  "product_id": 203,
+  "success": true,
+  "total_images": 4
+}

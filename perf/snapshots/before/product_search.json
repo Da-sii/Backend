@@ -1,0 +1,87 @@
+{
+  "count": 193,
+  "next": "http://127.0.0.1/products/search/?page=2",
+  "previous": null,
+  "results": [
+    {
+      "company": "푸드올로지",
+      "id": 3,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5907be93-bb18-40df-bc25-5461f99c480d_콜레올로지 컷팅 젤리.png",
+      "name": "콜레올로지 컷팅 젤리",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "대웅제약",
+      "id": 187,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/a7a4e18aac3b4dcab2d2c11ad8c3d356.png",
+      "name": "대웅제약 녹차카테킨",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터블릿",
+      "id": 189,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/e0dc5607220444b08a1a509ed616ad89.png",
+      "name": "닥터블릿 푸응 7days 데일리버닝",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "푸드올로지",
+      "id": 29,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/c7f2687e-5e62-4677-90f0-08be1703a1fe_콜레올로지 쾌변 젤리.png",
+      "name": "콜레올로지 쾌변 젤리",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "오브맘",
+      "id": 183,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/a1504187000c4ef9856632a8ba440bcb.png",
+      "name": "오브맘 다이어트 홀릭",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터프리오",
+      "id": 70,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5a387662b27e47faabbda802c3892f18.png",
+      "name": "닥터프리오 당케어 패밀리",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "탄탄",
+      "id": 146,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5d39421f3f7a40ad85ea3174af00cdf9.png",
+      "name": "탄탄 슬리밍 트리플 부스터 샷",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "딥트 3일",
+      "id": 84,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/8daf9a5d35e44bfeae030719db61fc68.png",
+      "name": "딥트 3일 듀얼 버닝",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "미에로화이바",
+      "id": 11,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/cc80fb69-7cbb-4e1b-b541-d3a90238d04d_미에로화이바 데이톡.png",
+      "name": "미에로화이바 데이톡",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터아돌",
+      "id": 6,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/fda9eead-5ec5-4826-b072-275612e800ab_Frame 38.png",
+      "name": "닥터아돌 카테킨아세로라 C D",
+      "reviewAvg": null,
+      "reviewCount": 0
+    }
+  ]
+}

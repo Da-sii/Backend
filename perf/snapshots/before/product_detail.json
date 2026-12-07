@@ -1,0 +1,80 @@
+{
+  "company": "종근당건강",
+  "coupang": "https://link.coupang.com/a/hUCUv2ildA",
+  "hashtags": [],
+  "id": 203,
+  "images": [
+    {
+      "url": "https://dlwh1vi7j26ym.cloudfront.net/products/97b84708d87a434f88eb89a05e39a32b.png"
+    }
+  ],
+  "ingredients": [
+    {
+      "amount": "10억 CFU",
+      "effect": [
+        "유산균 증식 및 유해균 억제 · 배변활동 원활 · 장 건강에 도움을 줄 수 있음"
+      ],
+      "guideId": null,
+      "ingredientName": "프로바이오틱스",
+      "mainIngredient": "프로바이오틱스",
+      "maxRecommended": "10억 CFU",
+      "minRecommended": "1억 CFU",
+      "sideEffect": [
+        "영·유아, 임산부 및 수유부는 섭취를 피할 것",
+        "특정 질환(알레르기 체질, 단장 증후군 등)이 있거나 의약품 복용 시 전문가와 상담할 것",
+        "이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것",
+        "어린이가 함부로 섭취하지 않도록 일일섭취량 방법을 지도할 것"
+      ],
+      "status": "적정"
+    },
+    {
+      "amount": "8.5mg",
+      "effect": [
+        "정상적인 면역기능에 필요",
+        "정상적인 세포분열에 필요"
+      ],
+      "guideId": null,
+      "ingredientName": "아연",
+      "mainIngredient": "글루콘산아연, 산화아연",
+      "maxRecommended": "12mg",
+      "minRecommended": "2.55mg",
+      "sideEffect": null,
+      "status": "적정"
+    }
+  ],
+  "ingredientsCount": 2,
+  "isMyReview": false,
+  "name": "락토핏 생유산균 이뮨 맥스 19",
+  "otherIngredients": [],
+  "otherIngredientsCount": 0,
+  "productType": "건강기능식품",
+  "ranking": [
+    {
+      "bigCategory": "다이어트 보조제",
+      "monthlyRank": 29,
+      "smallCategory": "장 건강 개선"
+    }
+  ],
+  "reviewAvg": 4.0,
+  "reviewCount": 4,
+  "reviewImages": [
+    {
+      "url": "203/17/e51690a2-eb8c-4643-913c-1ce5396ed932.heic"
+    },
+    {
+      "url": "203/15/f3e62bee-1147-4036-b06e-7f879cf0cc66.heic"
+    },
+    {
+      "url": "203/14/92201466-4734-429d-a1aa-2a56745b9c5b.heic"
+    },
+    {
+      "url": "203/13/d06f2de8-e3f8-417c-8e14-ac0c65e6f22e.jpg"
+    }
+  ],
+  "smallCategories": [
+    {
+      "category": "장 건강 개선",
+      "iconUrl": "https://dlwh1vi7j26ym.cloudfront.net/category-icons/icon1.png"
+    }
+  ]
+}
