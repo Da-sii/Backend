@@ -32,7 +32,8 @@ prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조�
 
 - 조회와 prefetch: 제품, 성분→성분→가이드, 이미지, 리뷰
 - 조회수 기록(`record_view`): viewCount UPDATE, daily_view 조회·생성·갱신. **부작용이라 동작은 그대로 유지**해야 해요
-- serializer: 리뷰 이미지, 리뷰 평균(`aggregate`는 prefetch를 쓰지 않음), 소분류, 기타원료 수, 랭킹 계산, 로그인 시 내 리뷰 여부
+- serializer: 리뷰 이미지, 리뷰 평균(`aggregate`는 prefetch를 쓰지 않음), 소분류, 기타원료 수, 랭킹 계산(**소분류마다 1번**), 로그인 시 내 리뷰 여부
+- **기타원료 N+1:** 기타원료 목록을 가져온 뒤 원료 이름을 항목마다 따로 조회해요 (테스트 쿼리 로그에서 확인)
 
 **범위 밖:** 데이터를 변경하는 API(POST/PUT/DELETE), 외부 API를 호출하는 쿠팡 리다이렉트.
 **조건부:** benchmark에서 제외한 3개(mypage_user_info, user_reviews, review_user_check)는 리팩토링이 그 코드를 건드릴 때만 테스트에 넣어요 (8장).
@@ -74,6 +75,15 @@ prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조�
 - 테스트는 리팩토링 전 코드에서 **실패하도록** 먼저 작성하고 `expectedFailure`로 표시해요. 작업 단위를 끝낼 때마다 표시를 떼서 "이 단위가 끝났다"를 테스트로 확인해요.
   (표시가 남아 있는데 테스트가 통과하면 unittest가 "예상하지 못한 성공"으로 실패 처리해요. 그래서 표시를 떼는 걸 잊을 수 없어요.)
 - 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막아요.
+- 리팩토링 전 코드에서 잰 값 (테스트 DB 기준, `products/tests/test_query_counts.py`):
+
+  | 테스트 | 리팩토링 전 |
+  |---|---|
+  | list · search · ranking: 제품 2개 → 6개 | 8 → 20 (제품 1개당 3개씩 증가) |
+  | main: 제품 2→6개, 소분류 1→3개 | 11 → 27 |
+  | category: 대분류·중분류·소분류 추가 | 5 → 8 |
+  | detail: 제품의 소분류 1개 → 3개 | 14 → 16 |
+  | rating_stats / random_products / detail (가상 데이터셋) | 8 / 6 / 19 (이보다 적어야 통과) |
 - 목표치(운영 DB 기준, 대략): main은 한 자릿수, list·search·ranking은 5개 안팎, category는 3개 안팎, rating_stats와 random_products는 3~4개.
   목표치는 방향을 잡기 위한 참고이고, 합격 기준은 위 표예요.
 
@@ -168,9 +178,11 @@ python manage.py test products review
 - [x] 미결정 사항 결정 (2026-12-07, 8장)
 - [x] 테스트 데이터 구성안 확정 (4장)
 - [x] 정답 비교 테스트 작성 (`products/tests/test_golden.py`, `review/tests/test_golden.py`)
-- [ ] 로컬 DB 계정에 CREATEDB 권한 부여 ← **진행 중: 사용자 확인 대기**
-- [ ] **리팩토링 전 코드로** 정답 기록 → 두 번 실행해서 결과가 흔들리지 않는지 확인
-- [ ] 쿼리 수 테스트 작성 (`expectedFailure`로 시작)
+- [x] 측정 스크립트·before 결과·문서 커밋 (`4653672`)
+- [x] 로컬 DB 계정(`dasii_user`)에 CREATEDB 권한 부여
+- [x] **리팩토링 전 코드로** 정답 21개 기록 → 정순·역순·무작위 순서로 4번 실행해서 모두 통과 (번호·날짜·랜덤 때문에 흔들리지 않음)
+- [x] 정답과 다르면 실패하는지 확인 (값 3→6, 타입 3→3.0 모두 실패)
+- [x] 쿼리 수 테스트 9개 작성 → 리팩토링 전 코드에서 9개 모두 **쿼리 수 때문에** 실패 (에러로 실패한 것 없음)
 - [ ] 테스트·정답 커밋
 - [ ] 단위 1: list / search / ranking
 - [ ] 단위 2: main
@@ -204,7 +216,7 @@ products/tests/            ← 기존 products/tests.py(빈 파일)를 패키지
   support.py               ← 로컬 DB 확인, 정답 비교·기록 도구
   fixtures.py              ← 가상 데이터셋
   test_golden.py           ← 정답 비교 + 상세 조회 부작용
-  test_query_counts.py     ← 쿼리 수 (작성 예정)
+  test_query_counts.py     ← 쿼리 수 (expectedFailure로 시작)
   golden/*.json            ← 리팩토링 전 코드로 기록한 정답 응답
 review/tests/              ← review_rating_stats, random_products용
   __init__.py

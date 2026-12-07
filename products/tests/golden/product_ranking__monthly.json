@@ -1,0 +1,91 @@
+{
+  "body": {
+    "count": 9,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "company": "가나제약",
+        "id": 1001,
+        "image": "https://cdn.test/products/1101.jpg",
+        "name": "다이어트 컷 프로",
+        "rankDiff": 3,
+        "reviewAvg": 4.0,
+        "reviewCount": 3
+      },
+      {
+        "company": "마바헬스",
+        "id": 1003,
+        "image": "https://cdn.test/products/1103.jpg",
+        "name": "가르시니아 캄보지아 플러스",
+        "rankDiff": 0,
+        "reviewAvg": 3.33,
+        "reviewCount": 3
+      },
+      {
+        "company": "사아랩",
+        "id": 1004,
+        "image": "https://cdn.test/products/1104.jpg",
+        "name": "유산균 데일리 A",
+        "rankDiff": null,
+        "reviewAvg": 4.0,
+        "reviewCount": 1
+      },
+      {
+        "company": "사아랩",
+        "id": 1005,
+        "image": "https://cdn.test/products/1105.jpg",
+        "name": "유산균 데일리 B",
+        "rankDiff": null,
+        "reviewAvg": 4.0,
+        "reviewCount": 1
+      },
+      {
+        "company": "카타헬스",
+        "id": 1007,
+        "image": null,
+        "name": "식욕 케어",
+        "rankDiff": null,
+        "reviewAvg": 1.5,
+        "reviewCount": 2
+      },
+      {
+        "company": "가나제약",
+        "id": 1009,
+        "image": "https://cdn.test/products/1108.jpg",
+        "name": "장건강 프로",
+        "rankDiff": null,
+        "reviewAvg": 4.0,
+        "reviewCount": 2
+      },
+      {
+        "company": "파하바이오",
+        "id": 1008,
+        "image": "https://cdn.test/products/1107.jpg",
+        "name": "탄수 블록",
+        "rankDiff": -6,
+        "reviewAvg": 5.0,
+        "reviewCount": 1
+      },
+      {
+        "company": "사아랩",
+        "id": 1012,
+        "image": null,
+        "name": "카테고리 없는 제품",
+        "rankDiff": null,
+        "reviewAvg": null,
+        "reviewCount": 0
+      },
+      {
+        "company": "마바헬스",
+        "id": 1011,
+        "image": "https://cdn.test/products/1109.jpg",
+        "name": "체지방 라이트",
+        "rankDiff": null,
+        "reviewAvg": 4.0,
+        "reviewCount": 1
+      }
+    ]
+  },
+  "status": 200
+}
