@@ -1,2 +1,2 @@
-from .product import ProductCreateSerializer, ProductDetailSerializer, ProductRankingSerializer, ProductsListSerializer, ProductSearchSerializer, MainSerializer, ProductRequestSerializer
+from .product import ProductCreateSerializer, ProductDetailSerializer, ProductRankingSerializer, ProductSummarySerializer, MainSerializer, ProductRequestSerializer
 from .category import BigCategorySerializer

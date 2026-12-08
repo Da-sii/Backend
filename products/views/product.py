@@ -14,9 +14,10 @@ from django.db.models.functions import Coalesce
 
 from products.models import Product, SmallCategory, ProductIngredient, ProductOtherIngredient, CategoryProduct, \
     ProductImage, ProductRequest, IngredientGuide
-from products.serializers import ProductDetailSerializer, ProductSearchSerializer, ProductRankingSerializer, \
-    ProductsListSerializer, MainSerializer, ProductRequestSerializer
+from products.serializers import ProductDetailSerializer, ProductRankingSerializer, ProductSummarySerializer, \
+    MainSerializer, ProductRequestSerializer
 from products.serializers.ingredient import MainRandomGuideSerializer
+from products.serializers.product import annotate_product_summary
 from products.utils import record_view, upload_images_to_s3, remove_spaces, normalize_keyword
 from products.coupang import search_top_product_url, debug_search
 
@@ -129,7 +130,9 @@ class ProductRankingView(generics.ListAPIView):
         if category and category != "전체":
             queryset = queryset.filter(category_products__category__category=category)
 
-        ranked = queryset.annotate(totalViews=Sum("daily_views__views")).order_by("-totalViews", "id")[:50]
+        ranked = annotate_product_summary(
+            queryset.annotate(totalViews=Sum("daily_views__views"))
+        ).order_by("-totalViews", "id")[:50]
 
         # 변동 계산 컨텍스트 준비 (daily: 어제, monthly: 이전 30일)
         if period == "daily":
@@ -201,7 +204,7 @@ class ProductRankingView(generics.ListAPIView):
 
 # 제품 리스트 (필터/정렬/페이징)
 class ProductListView(generics.ListAPIView):
-    serializer_class = ProductsListSerializer
+    serializer_class = ProductSummarySerializer
     permission_classes = [AllowAny]
 
     class ListPagination(PageNumberPagination):
@@ -277,6 +280,8 @@ class ProductListView(generics.ListAPIView):
                 category_products__category__category=smallCategory
             ).distinct()
 
+        qs = annotate_product_summary(qs)
+
         if sort == "review_desc":
             return (
                 qs.annotate(review_count=Count("reviews", distinct=True))
@@ -301,7 +306,7 @@ class ProductListView(generics.ListAPIView):
 
 # 검색
 class ProductSearchView(generics.ListAPIView):
-    serializer_class = ProductSearchSerializer
+    serializer_class = ProductSummarySerializer
     permission_classes = [AllowAny]
 
     class ListPagination(PageNumberPagination):
@@ -402,6 +407,8 @@ class ProductSearchView(generics.ListAPIView):
                 Q(id__in=other_ingredient_product_ids) |
                 Q(id__in=category_product_ids)
             ).distinct()
+
+        qs = annotate_product_summary(qs)
 
         if sort == "review_desc":
             return (

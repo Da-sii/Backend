@@ -104,15 +104,12 @@ class QueryCountDoesNotGrowTests(APITestCase):
         self.assertEqual(before, after, f"데이터가 늘자 쿼리 수가 {before} → {after}")
 
     # --- 작업 단위 1 ---
-    @expectedFailure
     def test_product_list(self):
         self.assert_same_count("/products/list/", {"smallCategory": self.SMALL})
 
-    @expectedFailure
     def test_product_search(self):
         self.assert_same_count("/products/search/", {"word": self.WORD})
 
-    @expectedFailure
     def test_product_ranking(self):
         self.assert_same_count(
             "/products/ranking/", {"period": "daily", "category": self.SMALL}

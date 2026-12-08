@@ -184,8 +184,8 @@ python manage.py test products review
 - [x] 정답과 다르면 실패하는지 확인 (값 3→6, 타입 3→3.0 모두 실패)
 - [x] 쿼리 수 테스트 9개 작성 → 리팩토링 전 코드에서 9개 모두 **쿼리 수 때문에** 실패 (에러로 실패한 것 없음)
 - [x] 테스트·정답 커밋 (`4b4ded8`)
-- [ ] 단위 1: list / search / ranking ← **다음에 여기서 시작**
-- [ ] 단위 2: main
+- [x] 단위 1: list / search / ranking (9장 참고)
+- [ ] 단위 2: main ← **다음에 여기서 시작**
 - [ ] 단위 3: category
 - [ ] 단위 4: rating_stats
 - [ ] 단위 5: random_products
@@ -199,6 +199,7 @@ python manage.py test products review
 - 커밋 메시지: `type: 설명(#294)`. 작업 단위마다 커밋 1개.
 - 리팩토링은 응답을 바꾸지 않아요. 응답을 바꿔야 하는 상황이 생기면 작업을 멈추고 먼저 논의해요.
 - 어드민 코드(`products/admin_views.py` 등)는 이번 범위에 포함하지 않아요.
+- 코드에는 변경 이유나 이력을 설명하는 주석을 달지 않아요. 원인, 해결 방법, 선택 이유는 9장 작업 기록에 남겨요.
 
 ## 8. 결정 사항 (2026-12-07)
 
@@ -225,3 +226,40 @@ review/tests/              ← review_rating_stats, random_products용
 ```
 
 `products/tests.py`와 `products/tests/`는 함께 있을 수 없어서, 빈 파일인 `products/tests.py`는 지워요.
+
+## 9. 작업 기록
+
+### 단위 1: list / search / ranking (2026-12-08)
+
+**원인**
+
+목록 serializer 3개(`ProductsListSerializer`, `ProductSearchSerializer`, `ProductRankingSerializer`)가 제품마다 쿼리를 3개씩 보냈어요.
+
+| 필드 | 기존 코드 | 쿼리 |
+|---|---|---|
+| `image` | `obj.images.order_by("id").first()` | 제품마다 1 |
+| `reviewCount` | `obj.reviews.count()` | 제품마다 1 |
+| `reviewAvg` | `obj.reviews.aggregate(Avg("rate"))` | 제품마다 1 |
+
+목록 view에는 prefetch가 없었어요. 있었더라도 `order_by().first()`와 `aggregate()`는 미리 가져온 데이터를 쓰지 않고 새 쿼리를 보내요.
+
+**해결**
+
+- `annotate_product_summary(queryset)`: 세 값을 목록 쿼리 안에 **서브쿼리**로 붙여요. 바깥 행의 제품 id(`OuterRef("pk")`)로 이미지, 리뷰 수, 평균을 찾아요.
+- `ProductSummarySerializer`: 붙여 둔 값(`summary_image`, `summary_review_count`, `summary_review_avg`)을 읽기만 해요. 내용이 같던 list/search serializer는 이 하나로 합쳤고, ranking은 이를 상속해 `rankDiff`만 더해요.
+- 평균은 기존과 같이 DB의 `AVG` 결과를 `round(float(...), 2)`해서 소수점 값도 같게 나와요.
+
+**JOIN이 아니라 서브쿼리인 이유**
+
+목록 쿼리에는 이미 조회수 합계(`Sum("daily_views__views")`)를 위한 JOIN이 있어요. 여기에 리뷰까지 JOIN하면 행이 "조회수 줄 수 × 리뷰 줄 수"로 곱해져서 조회수 합계와 리뷰 수가 부풀려져요. 서브쿼리는 행마다 값 하나만 돌려주므로 바깥 행 수가 그대로예요. 이 실수는 정답 비교 테스트가 잡아요 (조회수 기록과 리뷰가 여러 개인 제품이 있어요).
+
+**결과**
+
+| | 제품 2개 | 제품 6개 |
+|---|---|---|
+| before | 8 | 20 |
+| after | 2 (개수 1 + 목록 1) | 2 |
+
+- 정답 비교 21개 통과 (응답 변화 없음)
+- 쿼리 수 테스트 3개 `@expectedFailure` 제거
+- Swagger 스키마 이름이 `ProductsList`, `ProductSearch`에서 `ProductSummary` 하나로 바뀌었어요 (필드 구성은 같아요)
