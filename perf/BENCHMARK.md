@@ -10,6 +10,7 @@
 | 측정 커밋 (before) | `3887029` (main, #293 머지 직후. N+1 리팩토링 이전) |
 | 측정 일시 (before) | 2026-12-07 17:12 KST |
 | 실행 방법 | `python manage.py benchmark_endpoints --label before --product-id 203 --review-id 17 --guide-id 1` |
+| 운영 DB 접속 | `.env`는 그대로 두고, 실행할 때만 `DB_*` 환경변수를 운영 값으로 덮어써요 (레포 밖 로컬 래퍼 스크립트 사용, 커밋하지 않음) |
 | DB | Supabase 서울 리전 (`aws-1-ap-northeast-2`, session pooler 5432) |
 | 호출 방식 | DRF `APIClient`로 Django를 프로세스 안에서 직접 호출 |
 | 응답시간에 포함되는 것 | Django 처리 시간 + Django↔DB 왕복 시간 |
