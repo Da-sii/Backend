@@ -187,8 +187,8 @@ python manage.py test products review
 - [x] 단위 1: list / search / ranking (9장 참고)
 - [x] 단위 2: main (9장 참고)
 - [x] 단위 3: category (9장 참고)
-- [ ] 단위 4: rating_stats ← **다음에 여기서 시작**
-- [ ] 단위 5: random_products
+- [x] 단위 4: rating_stats (9장 참고)
+- [ ] 단위 5: random_products ← **다음에 여기서 시작**
 - [ ] 단위 6: product_detail
 - [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정
 - [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록
@@ -318,3 +318,43 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 - 정답 비교 통과 (응답 변화 없음, 순서 포함)
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
 - Swagger 스키마 변화 없음
+
+### 단위 4: rating_stats (2026-12-09)
+
+**원인**
+
+별점 분포를 별점(1~5)마다 따로 셌어요. 리뷰 존재 확인과 전체 개수도 각각 쿼리였어요.
+
+| 대상 | 기존 코드 | 쿼리 |
+|---|---|---|
+| 리뷰 존재 확인 | `reviews.exists()` | 1 |
+| 별점별 개수 | `reviews.filter(rate=i).count()` | 별점마다 1 (5개) |
+| 전체 개수 | `reviews.count()` | 1 |
+
+**해결**
+
+- `aggregate`에 조건부 집계(`Count("id", filter=Q(rate=i))`)를 별점 5개와 전체 개수까지 넣어 쿼리 1개로 계산해요. SQL로는 `COUNT(...) FILTER (WHERE rate = 1)` 같은 열이 한 SELECT에 들어가요.
+- 리뷰 존재 확인은 `exists()` 대신 집계한 전체 개수가 0인지로 판단해요.
+- 평균은 기존처럼 Python에서 `round(합계 / 개수, 1)`로 계산해요. DB의 `Avg`를 쓰면 반올림 방식과 타입이 달라질 수 있어서 응답이 바뀌지 않도록 그대로 뒀어요.
+- `values("rate").annotate(Count)`(GROUP BY)도 쿼리 1개지만, 리뷰가 없는 별점을 0으로 채우는 코드가 따로 필요해요. 조건부 집계는 별점 5개가 항상 결과에 들어와서 기존 반복문을 그대로 쓸 수 있어요.
+
+**결과**
+
+| | 리뷰 많은 제품 | 리뷰 없는 제품 | 반올림 제품 |
+|---|---|---|---|
+| before | 8 | 2 | 8 |
+| after | 2 (제품 확인 1 + 집계 1) | 2 | 2 |
+
+- 정답 비교 통과 (응답 변화 없음). 별점 매핑을 뒤집으면 정답 비교 2개가 실패하는 것도 확인했어요.
+- 쿼리 수 테스트 1개 `@expectedFailure` 제거
+- Swagger 스키마 변화 없음 (view 로직만 바뀌고 `extend_schema`는 그대로예요)
+
+## 10. 범위 밖 후속 과제
+
+이번 리팩토링(#294)을 하다가 발견했지만 쿼리 수와 관계없어서 따로 다룰 일이에요.
+
+- **응답 생성 방식 통일 (review 앱)**: 응답을 만드는 방식이 API마다 섞여 있어요. 리뷰 작성·수정, 이미지 업로드·삭제, 신고, 차단 6곳은 응답 dict를 ResponseSerializer에 통과시켜요. 별점 통계 등 나머지는 dict를 바로 `Response(...)`로 반환해요. 이쪽도 ResponseSerializer가 정의되어 있지만 Swagger 문서용으로만 쓰여요.
+  - 기준을 정해 통일하고, 정한 기준은 CLAUDE.md 코드 작성 규칙에 남겨요.
+    - 모든 응답을 serializer로 만들기
+    - 모델은 serializer, 계산값은 dict로 만들기
+  - serializer를 거치게 하면 타입이나 키 순서가 바뀔 수 있어요. 정답 비교 테스트로 응답이 바뀌지 않았는지 확인하면서 진행해요.

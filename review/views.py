@@ -30,7 +30,7 @@ from .serializers import (
 from .models import Review, ReviewImage, ReviewReport, ReviewReportReason, BlockedReview, BlockedUser
 from django.shortcuts import get_object_or_404
 from .utils import S3Uploader
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch, Q
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PostView(GenericAPIView):
@@ -1030,11 +1030,13 @@ class ProductRatingStatsView(GenericAPIView):
         from products.models import Product
         product = get_object_or_404(Product, id=product_id)
         
-        # 해당 상품의 모든 리뷰 조회
-        reviews = Review.objects.filter(product_id=product_id)
+        stats = Review.objects.filter(product_id=product_id).aggregate(
+            total=Count("id"),
+            **{f"rate_{i}": Count("id", filter=Q(rate=i)) for i in range(1, 6)},
+        )
         
         # 리뷰가 없는 경우
-        if not reviews.exists():
+        if stats["total"] == 0:
             response_data = {
                 'success': True,
                 'product_id': product_id,
@@ -1055,12 +1057,12 @@ class ProductRatingStatsView(GenericAPIView):
         total_rating = 0
         
         for i in range(1, 6):
-            count = reviews.filter(rate=i).count()
+            count = stats[f"rate_{i}"]
             rating_counts[str(i)] = count
             total_rating += count * i
         
         # 평균 별점 계산
-        total_reviews = reviews.count()
+        total_reviews = stats["total"]
         average_rating = round(total_rating / total_reviews, 1) if total_reviews > 0 else 0.0
         
         # 응답 데이터 구성

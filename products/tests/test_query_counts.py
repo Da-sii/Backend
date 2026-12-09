@@ -175,7 +175,6 @@ class QueryCountReducedTests(GoldenTestCase):
         )
 
     # --- 작업 단위 4 ---
-    @expectedFailure
     def test_review_rating_stats(self):
         self.assert_reduced(
             "review_rating_stats", f"/review/product/{fx.P_RICH}/rating/"
