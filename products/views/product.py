@@ -15,7 +15,7 @@ from django.db.models.functions import Coalesce
 from products.models import Product, SmallCategory, ProductIngredient, ProductOtherIngredient, CategoryProduct, \
     ProductImage, ProductRequest, IngredientGuide
 from products.serializers import ProductDetailSerializer, ProductRankingSerializer, ProductSummarySerializer, \
-    MainSerializer, ProductRequestSerializer
+    ProductRequestSerializer
 from products.serializers.ingredient import MainRandomGuideSerializer
 from products.serializers.product import annotate_product_summary
 from products.utils import record_view, upload_images_to_s3, remove_spaces, normalize_keyword
@@ -447,6 +447,7 @@ class MainView(APIView):
 
         small_with_views = (
             SmallCategory.objects
+            .select_related("middle_category__big_category")
             .exclude(category="전체")
             .annotate(
                 totalViews=Coalesce(
@@ -461,15 +462,14 @@ class MainView(APIView):
         )
 
         # 오늘 조회수 상위 10개 제품
-        top_today_products = (
+        top_today_products = annotate_product_summary(
             Product.objects.annotate(
                 todayViews=Coalesce(
                     Sum("daily_views__views", filter=Q(daily_views__date=today)),
                     0,
                 )
             )
-            .order_by("-todayViews", "id")[:10]
-        )
+        ).order_by("-todayViews", "id")[:10]
 
         random_guides = (
             IngredientGuide.objects
@@ -488,7 +488,7 @@ class MainView(APIView):
             for sc in small_with_views
         ]
 
-        serializer = MainSerializer(top_today_products, many=True)
+        serializer = ProductSummarySerializer(top_today_products, many=True)
 
         response = {
             "topSmallCategories": categories_payload,

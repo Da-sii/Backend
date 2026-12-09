@@ -116,7 +116,6 @@ class QueryCountDoesNotGrowTests(APITestCase):
         )
 
     # --- 작업 단위 2 ---
-    @expectedFailure
     def test_product_main(self):
         def grow():
             self.add_products(4)

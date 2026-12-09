@@ -185,8 +185,8 @@ python manage.py test products review
 - [x] 쿼리 수 테스트 9개 작성 → 리팩토링 전 코드에서 9개 모두 **쿼리 수 때문에** 실패 (에러로 실패한 것 없음)
 - [x] 테스트·정답 커밋 (`4b4ded8`)
 - [x] 단위 1: list / search / ranking (9장 참고)
-- [ ] 단위 2: main ← **다음에 여기서 시작**
-- [ ] 단위 3: category
+- [x] 단위 2: main (9장 참고)
+- [ ] 단위 3: category ← **다음에 여기서 시작**
 - [ ] 단위 4: rating_stats
 - [ ] 단위 5: random_products
 - [ ] 단위 6: product_detail
@@ -263,3 +263,28 @@ review/tests/              ← review_rating_stats, random_products용
 - 정답 비교 21개 통과 (응답 변화 없음)
 - 쿼리 수 테스트 3개 `@expectedFailure` 제거
 - Swagger 스키마 이름이 `ProductsList`, `ProductSearch`에서 `ProductSummary` 하나로 바뀌었어요 (필드 구성은 같아요)
+
+### 단위 2: main (2026-12-09)
+
+**원인**
+
+| 대상 | 기존 코드 | 쿼리 |
+|---|---|---|
+| 오늘 조회수 상위 10개 제품 (`MainSerializer`) | 단위 1과 같은 방식으로 `image`, `reviewCount`, `reviewAvg`를 제품마다 조회 | 제품마다 3 |
+| 인기 소분류 목록 (`topSmallCategories`) | `sc.middle_category.category`, `sc.middle_category.big_category.category` 접근 | 소분류마다 2 |
+
+**해결**
+
+- 제품: `MainSerializer`는 필드와 계산이 `ProductSummarySerializer`와 같아서 지우고, 단위 1의 `annotate_product_summary` + `ProductSummarySerializer`를 그대로 써요. 오늘 조회수 `Sum` JOIN과 함께 쓰지만, 단위 1의 랭킹과 같은 이유로 서브쿼리라 행이 곱해지지 않아요.
+- 소분류: `select_related("middle_category__big_category")`로 중분류와 대분류를 소분류 쿼리에 JOIN해서 함께 가져와요. 소분류 하나에 중분류·대분류는 하나씩이라(정방향 FK) 행이 곱해지지 않아요.
+
+**결과**
+
+| | 제품 2개, 소분류 1개 | 제품 6개, 소분류 3개 |
+|---|---|---|
+| before | 11 | 27 |
+| after | 3 (소분류 1 + 제품 1 + 가이드 1) | 3 |
+
+- 정답 비교 통과 (응답 변화 없음)
+- 쿼리 수 테스트 1개 `@expectedFailure` 제거
+- Swagger 스키마 변화 없음 (main 응답에 serializer 스키마가 선언돼 있지 않았어요)
