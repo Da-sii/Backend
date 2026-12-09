@@ -1,8 +1,9 @@
+from django.db.models import Prefetch
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
 
-from products.models import BigCategory
+from products.models import BigCategory, MiddleCategory, SmallCategory
 from products.serializers import BigCategorySerializer
 
 
@@ -22,7 +23,14 @@ class ProductCategoryView(generics.ListAPIView):
         return (
             BigCategory.objects
             .prefetch_related(
-                "middle_categories__small_categories"
+                Prefetch(
+                    "middle_categories",
+                    queryset=MiddleCategory.objects.order_by("id"),
+                ),
+                Prefetch(
+                    "middle_categories__small_categories",
+                    queryset=SmallCategory.objects.order_by("id"),
+                ),
             )
             .order_by("id")
         )

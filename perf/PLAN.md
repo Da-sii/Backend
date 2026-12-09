@@ -186,8 +186,8 @@ python manage.py test products review
 - [x] 테스트·정답 커밋 (`4b4ded8`)
 - [x] 단위 1: list / search / ranking (9장 참고)
 - [x] 단위 2: main (9장 참고)
-- [ ] 단위 3: category ← **다음에 여기서 시작**
-- [ ] 단위 4: rating_stats
+- [x] 단위 3: category (9장 참고)
+- [ ] 단위 4: rating_stats ← **다음에 여기서 시작**
 - [ ] 단위 5: random_products
 - [ ] 단위 6: product_detail
 - [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정
@@ -288,3 +288,33 @@ review/tests/              ← review_rating_stats, random_products용
 - 정답 비교 통과 (응답 변화 없음)
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
 - Swagger 스키마 변화 없음 (main 응답에 serializer 스키마가 선언돼 있지 않았어요)
+
+### 단위 3: category (2026-12-09)
+
+**원인**
+
+view에는 이미 `prefetch_related("middle_categories__small_categories")`가 있었지만 serializer가 미리 가져온 데이터를 쓰지 않았어요.
+
+| 대상 | 기존 코드 | 쿼리 |
+|---|---|---|
+| 중분류 목록 | `obj.middle_categories.order_by("id")` | 대분류마다 1 |
+| 소분류 이름 | `obj.small_categories.order_by("id").values_list(...)` | 중분류마다 1 |
+
+prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `values_list`, `filter`처럼 쿼리셋을 새로 만들면 DB에 다시 물어봐요. 그래서 prefetch 쿼리 2개가 낭비되고 N+1도 그대로 남아 있었어요.
+
+**해결**
+
+- 정렬을 serializer에서 prefetch 쪽으로 옮겼어요. `Prefetch("middle_categories", queryset=MiddleCategory.objects.order_by("id"))`, 소분류도 같은 방식이에요.
+- serializer는 `.all()`로 미리 가져온 데이터를 읽기만 해요. 소분류 이름은 `values_list` 대신 객체에서 `category`를 꺼내요.
+- 중분류·소분류는 역방향 관계(대분류 하나에 중분류 여러 개)라 JOIN하면 행이 곱해져요. 그래서 `select_related`가 아니라 `prefetch_related`(단계마다 별도 쿼리 1개)를 써요.
+
+**결과**
+
+| | 기본 데이터 | 대분류 1, 중분류 2, 소분류 6개 추가 |
+|---|---|---|
+| before | 5 | 8 |
+| after | 3 (대분류 1 + 중분류 1 + 소분류 1) | 3 |
+
+- 정답 비교 통과 (응답 변화 없음, 순서 포함)
+- 쿼리 수 테스트 1개 `@expectedFailure` 제거
+- Swagger 스키마 변화 없음

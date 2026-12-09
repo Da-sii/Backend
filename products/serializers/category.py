@@ -11,8 +11,7 @@ class BigCategorySerializer(serializers.ModelSerializer):
         fields = ("category", "middleCategories")
 
     def get_middleCategories(self, obj):
-        middle_qs = obj.middle_categories.order_by("id")
-        return MiddleCategorySerializer(middle_qs, many=True).data
+        return MiddleCategorySerializer(obj.middle_categories.all(), many=True).data
 
 class MiddleCategorySerializer(serializers.ModelSerializer):
     smallCategories = serializers.SerializerMethodField()
@@ -22,8 +21,4 @@ class MiddleCategorySerializer(serializers.ModelSerializer):
         fields = ("category", "smallCategories")
 
     def get_smallCategories(self, obj):
-        return list(
-            obj.small_categories
-               .order_by("id")
-               .values_list("category", flat=True)
-        )
+        return [small.category for small in obj.small_categories.all()]

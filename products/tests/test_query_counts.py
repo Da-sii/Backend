@@ -124,7 +124,6 @@ class QueryCountDoesNotGrowTests(APITestCase):
         self.assert_same_count("/products/main/", grow=grow)
 
     # --- 작업 단위 3 ---
-    @expectedFailure
     def test_product_category(self):
         def grow():
             big = BigCategory.objects.create(category="추가대분류")
