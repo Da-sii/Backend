@@ -30,7 +30,7 @@ from .serializers import (
 from .models import Review, ReviewImage, ReviewReport, ReviewReportReason, BlockedReview, BlockedUser
 from django.shortcuts import get_object_or_404
 from .utils import S3Uploader
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PostView(GenericAPIView):
@@ -1597,13 +1597,14 @@ class RandomProductsView(GenericAPIView):
         ).values_list('product_id', flat=True)
         
         # 사용자가 리뷰를 작성하지 않은 제품만 필터링
-        unreviewed_products = Product.objects.exclude(
-            id__in=reviewed_product_ids
-        ).prefetch_related('images')
+        candidate_ids = list(
+            Product.objects.exclude(id__in=reviewed_product_ids).values_list(
+                "id", flat=True
+            )
+        )
         
         # 제품이 없는 경우 처리
-        total_products = unreviewed_products.count()
-        print(f"DEBUG: 리뷰 작성 안한 제품 수: {total_products}")
+        total_products = len(candidate_ids)
         
         if total_products == 0:
             response_data = {
@@ -1614,8 +1615,19 @@ class RandomProductsView(GenericAPIView):
         
         # 랜덤하게 3개 선택 (제품 수가 3개 미만이면 전체 선택)
         sample_size = min(3, total_products)
-        print(f"DEBUG: 선택할 제품 수: {sample_size}")
-        random_products = random.sample(list(unreviewed_products), sample_size)
+        sampled_ids = random.sample(candidate_ids, sample_size)
+        products_by_id = {
+            product["id"]: product
+            for product in Product.objects.filter(id__in=sampled_ids)
+            .annotate(
+                first_image_url=Subquery(
+                    ProductImage.objects.filter(product=OuterRef("pk"))
+                    .order_by("id")
+                    .values("url")[:1]
+                )
+            )
+            .values("id", "name", "company", "first_image_url")
+        }
         
         # 응답 데이터 구성
         response_data = {
@@ -1623,13 +1635,13 @@ class RandomProductsView(GenericAPIView):
             'products': []
         }
         
-        for product in random_products:
-            first_image = product.images.first()
+        for product_id in sampled_ids:
+            product = products_by_id[product_id]
             product_data = {
-                'id': product.id,
-                'name': product.name,
-                'company': product.company,
-                'image': first_image.url if first_image else ''
+                'id': product['id'],
+                'name': product['name'],
+                'company': product['company'],
+                'image': product['first_image_url'] or ''
             }
             response_data['products'].append(product_data)
         

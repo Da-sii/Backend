@@ -181,7 +181,6 @@ class QueryCountReducedTests(GoldenTestCase):
         )
 
     # --- 작업 단위 5 ---
-    @expectedFailure
     def test_random_products(self):
         self.assert_reduced(
             "random_products",

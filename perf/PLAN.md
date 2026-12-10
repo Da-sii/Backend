@@ -188,8 +188,8 @@ python manage.py test products review
 - [x] 단위 2: main (9장 참고)
 - [x] 단위 3: category (9장 참고)
 - [x] 단위 4: rating_stats (9장 참고)
-- [ ] 단위 5: random_products ← **다음에 여기서 시작**
-- [ ] 단위 6: product_detail
+- [x] 단위 5: random_products (9장 참고)
+- [ ] 단위 6: product_detail ← **다음에 여기서 시작**
 - [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정
 - [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록
 
@@ -349,6 +349,44 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
 - Swagger 스키마 변화 없음 (view 로직만 바뀌고 `extend_schema`는 그대로예요)
 
+### 단위 5: random_products (2026-12-10)
+
+**원인**
+
+후보 제품(사용자가 리뷰를 안 쓴 제품)을 전부 객체로 불러온 뒤 Python에서 3개를 뽑았어요. 그런데 대표 이미지는 뽑힌 제품마다 다시 조회했어요.
+
+| 대상 | 기존 코드 | 쿼리 |
+|---|---|---|
+| 후보 수 | `unreviewed_products.count()` | 1 |
+| 후보 전체 | `list(unreviewed_products)` | 1 |
+| 후보 전체의 이미지 | `prefetch_related("images")` | 1 |
+| 대표 이미지 | `product.images.first()` | 뽑힌 제품마다 1 (최대 3개) |
+
+- `.first()`는 prefetch한 데이터를 쓰지 않고 새 쿼리를 보내요. 그래서 prefetch는 쿼리 수만 하나 늘리고 쓰이지 않았어요.
+- 3개만 쓰는데 후보 제품 전부와 그 이미지 전부를 메모리에 올렸어요. 운영 DB에서는 쿼리 수보다 이 부분이 더 무거워요.
+
+**해결**
+
+- 후보는 `values_list("id")`로 id만 가져와요. 후보 수는 이 목록의 길이로 계산해서 `count()` 쿼리가 없어졌어요.
+- 뽑기는 기존처럼 Python `random.sample`로 해요. 대상이 제품 객체에서 id로 바뀌었을 뿐 후보가 같아서 뽑힐 확률도 같아요.
+- 뽑힌 id만 다시 조회하고, 대표 이미지는 서브쿼리(`ProductImage ... order_by("id").values("url")[:1]`)로 같은 쿼리에 붙여요. 기존 `.first()`는 정렬이 없는 모델에서 pk 순으로 첫 번째를 가져오므로 `order_by("id")`가 같은 결과를 내요. 단위 1의 `annotate_product_summary`와 같은 방식이에요.
+- 응답 순서는 `random.sample`이 뽑은 순서대로 유지해요. `filter(id__in=...)` 결과를 dict로 만든 뒤 뽑은 id 순서로 꺼내요.
+- 같은 블록에 있던 디버깅용 `print("DEBUG: ...")` 2줄을 지웠어요. 응답과 관계없고, 운영 서버 로그에 요청마다 찍히기만 했어요.
+- 다른 방법을 쓰지 않은 이유:
+  - `order_by("?")[:3]`: DB에서 바로 3개를 뽑아요. 하지만 후보 전체를 무작위로 정렬해야 하고, 뽑는 주체가 Python에서 DB로 바뀌어요.
+  - `.first()` 대신 prefetch한 `images.all()`에서 첫 번째 쓰기: 쿼리 수는 3개로 줄지만 후보 전체와 그 이미지를 불러오는 문제는 그대로예요.
+
+**결과**
+
+| | 리뷰 안 쓴 제품 3개인 사용자 |
+|---|---|
+| before | 6 |
+| after | 2 (후보 id 1 + 뽑힌 제품과 대표 이미지 1) |
+
+- 정답 비교 통과 (응답 변화 없음). 대표 이미지 정렬을 `-id`로 뒤집으면 정답 비교가 실패하는 것도 확인했어요. 이미지가 2장인 제품 1010이 있어서 걸러져요.
+- 쿼리 수 테스트 1개 `@expectedFailure` 제거
+- Swagger 스키마 변화 없음
+
 ## 10. 범위 밖 후속 과제
 
 이번 리팩토링(#294)을 하다가 발견했지만 쿼리 수와 관계없어서 따로 다룰 일이에요.
@@ -358,3 +396,4 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
     - 모든 응답을 serializer로 만들기
     - 모델은 serializer, 계산값은 dict로 만들기
   - serializer를 거치게 하면 타입이나 키 순서가 바뀔 수 있어요. 정답 비교 테스트로 응답이 바뀌지 않았는지 확인하면서 진행해요.
+- **오류 로그를 logger로 교체 (review 앱)**: `BlockUserReviewsView`는 예외가 나면 `print`로 오류 메시지와 traceback을 출력해요. 표준 출력이라 로그 레벨로 거를 수 없고, 운영에서는 Sentry에도 전달되지 않아요. `logging.getLogger(__name__)`의 `logger.exception(...)`으로 바꿔요. 다른 앱에 남은 `print`도 같은 기준으로 정리해요.
