@@ -74,7 +74,7 @@ prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조�
 
 - 테스트는 리팩토링 전 코드에서 **실패하도록** 먼저 작성하고 `expectedFailure`로 표시해요. 작업 단위를 끝낼 때마다 표시를 떼서 "이 단위가 끝났다"를 테스트로 확인해요.
   (표시가 남아 있는데 테스트가 통과하면 unittest가 "예상하지 못한 성공"으로 실패 처리해요. 그래서 표시를 떼는 걸 잊을 수 없어요.)
-- 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막아요.
+- 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막아요 (9장 "쿼리 수 고정").
 - 리팩토링 전 코드에서 잰 값 (테스트 DB 기준, `products/tests/test_query_counts.py`):
 
   | 테스트 | 리팩토링 전 |
@@ -190,8 +190,8 @@ python manage.py test products review
 - [x] 단위 4: rating_stats (9장 참고)
 - [x] 단위 5: random_products (9장 참고)
 - [x] 단위 6: product_detail (9장 참고)
-- [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 ← **다음에 여기서 시작**
-- [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록
+- [x] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 (9장 참고)
+- [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록 ← **다음에 여기서 시작**
 
 ## 7. 작업 규칙
 
@@ -439,6 +439,33 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 - 쿼리 수 테스트 2개 `@expectedFailure` 제거 → 남은 `@expectedFailure` 없음
 - Swagger 스키마 변화 없음
 
+### 쿼리 수 고정 (2026-12-10)
+
+**왜 필요한가**
+
+지금까지의 쿼리 수 테스트는 "데이터가 늘어도 같은지"와 "before보다 적은지"만 확인해요. 그래서 반복이 아닌 쿼리가 몇 개 늘어나는 건 막지 못해요. 실제로 상세 API에서 기타원료 prefetch를 빼 봤더니 쿼리가 11개에서 14개로 늘었는데, 기존 테스트는 모두 통과했어요(19보다 적고, 소분류가 늘어도 같아서).
+
+**방법**
+
+`QueryCountExactTests`(`products/tests/test_query_counts.py`)에서 정답 비교와 같은 요청을 보내고 `assertNumQueries`로 정확한 수를 확인해요. 다르면 실패하면서 실제로 나간 SQL 목록을 보여줘요. 쿼리를 줄였다면 숫자를 낮추고, 늘려야 한다면 이유를 이 문서에 남긴 뒤 숫자를 올려요.
+
+| 엔드포인트 | 확인하는 요청 | 쿼리 수 |
+|---|---|---:|
+| list | 기본, 리뷰순, 소분류, 대분류, 2페이지 | 2 |
+| search | 검색어 없음, 검색어(공백 무시), 태그, 리뷰순 | 2 |
+| ranking | daily, monthly, daily + 소분류 | 2 |
+| main | 비로그인 | 3 |
+| category | 전체 트리 | 3 |
+| detail | 데이터 많은 제품 | 11 |
+| detail | 오늘 첫 조회 (daily_view 생성: SAVEPOINT · INSERT · RELEASE 추가) | 14 |
+| detail | 로그인 (내 리뷰 여부 추가) | 12 |
+| rating_stats | 리뷰 많은 제품, 리뷰 없는 제품, 반올림 제품 | 2 |
+| random_products | 로그인 사용자 | 2 |
+
+- 같은 요청을 두 번 보내도 쿼리 수가 같은 걸 확인했어요. 오늘 첫 조회만 두 번째부터 11개가 돼요. Django `TestCase`가 테스트 메서드마다 DB를 되돌리므로 테스트에서는 항상 14개예요.
+- 기타원료 prefetch를 빼면 detail 테스트 3개가 실패하는 걸 확인했어요.
+- 기존 쿼리 수 테스트(늘어나지 않는지, before보다 적은지)는 그대로 둬요. 실패했을 때 어떤 종류의 문제인지(N+1이 다시 생겼는지, 고정 쿼리가 늘었는지) 구분하는 데 도움이 돼요.
+
 ## 10. 범위 밖 후속 과제
 
 이번 리팩토링(#294)을 하다가 발견했지만 쿼리 수와 관계없어서 따로 다룰 일이에요.
@@ -449,3 +476,7 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
     - 모델은 serializer, 계산값은 dict로 만들기
   - serializer를 거치게 하면 타입이나 키 순서가 바뀔 수 있어요. 정답 비교 테스트로 응답이 바뀌지 않았는지 확인하면서 진행해요.
 - **오류 로그를 logger로 교체 (review 앱)**: `BlockUserReviewsView`는 예외가 나면 `print`로 오류 메시지와 traceback을 출력해요. 표준 출력이라 로그 레벨로 거를 수 없고, 운영에서는 Sentry에도 전달되지 않아요. `logging.getLogger(__name__)`의 `logger.exception(...)`으로 바꿔요. 다른 앱에 남은 `print`도 같은 기준으로 정리해요.
+- **CI에서 테스트 자동 실행**: 지금은 CI(`.github/workflows`)도 git hook도 없어서, 누군가 직접 `python manage.py test`를 실행할 때만 테스트가 돌아요. 그래서 정답 비교·쿼리 수 테스트가 있어도 회귀를 놓칠 수 있어요. GitHub Actions에서 PR·push마다 전체 테스트를 실행해요.
+  - PostgreSQL 서비스 컨테이너를 띄워요. 호스트가 `localhost`라서 테스트의 로컬 DB 확인(`products/tests/support.py`)을 그대로 통과해요.
+  - 필수 환경변수(DB, AWS 등)는 테스트용 가짜 값으로 채워요. 실제 키는 넣지 않아요.
+  - 실패하면 PR에서 머지하지 못하도록 브랜치 보호 규칙에 연결하는 것도 함께 검토해요.
