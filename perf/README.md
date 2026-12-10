@@ -11,7 +11,7 @@
 
 ## 현재 상태
 
-before 측정, 정답 기록(리팩토링 전 코드), 쿼리 수 테스트까지 커밋했어요 (2026-12-07, `4b4ded8`). 작업 단위 1(list / search / ranking, 2026-12-08), 2(main), 3(category), 4(rating_stats, 2026-12-09), 5(random_products, 2026-12-10)를 끝냈고, 다음 단계는 작업 단위 6(product_detail)예요.
+before 측정, 정답 기록(리팩토링 전 코드), 쿼리 수 테스트까지 커밋했어요 (2026-12-07, `4b4ded8`). 작업 단위 1(list / search / ranking, 2026-12-08), 2(main), 3(category), 4(rating_stats, 2026-12-09), 5(random_products), 6(product_detail, 2026-12-10)을 끝냈고, 다음 단계는 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정하는 거예요.
 자세한 진행 상황은 [PLAN.md 6장](PLAN.md#6-진행-순서와-상태)에 있어요.
 
 ## 파일

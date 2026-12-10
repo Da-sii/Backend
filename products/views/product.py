@@ -9,7 +9,7 @@ from django.shortcuts import redirect
 from datetime import timedelta
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
-from django.db.models import Sum, Count, Q
+from django.db.models import Avg, Count, Prefetch, Q, Sum
 from django.db.models.functions import Coalesce
 
 from products.models import Product, SmallCategory, ProductIngredient, ProductOtherIngredient, CategoryProduct, \
@@ -26,10 +26,19 @@ class ProductDetailView(generics.RetrieveAPIView):
     queryset = (
         Product.objects
         .prefetch_related(
-            "ingredients__ingredient__guide",
+            Prefetch(
+                "ingredients",
+                queryset=ProductIngredient.objects.select_related("ingredient__guide"),
+            ),
             "images",
-            "reviews",
+            Prefetch(
+                "product_other_ingredients",
+                queryset=ProductOtherIngredient.objects.select_related(
+                    "other_ingredient"
+                ),
+            ),
         )
+        .annotate(review_count=Count("reviews"), review_avg=Avg("reviews__rate"))
     )
     serializer_class = ProductDetailSerializer
     permission_classes = [AllowAny]

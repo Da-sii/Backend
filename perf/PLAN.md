@@ -189,8 +189,8 @@ python manage.py test products review
 - [x] 단위 3: category (9장 참고)
 - [x] 단위 4: rating_stats (9장 참고)
 - [x] 단위 5: random_products (9장 참고)
-- [ ] 단위 6: product_detail ← **다음에 여기서 시작**
-- [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정
+- [x] 단위 6: product_detail (9장 참고)
+- [ ] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 ← **다음에 여기서 시작**
 - [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록
 
 ## 7. 작업 규칙
@@ -385,6 +385,58 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 
 - 정답 비교 통과 (응답 변화 없음). 대표 이미지 정렬을 `-id`로 뒤집으면 정답 비교가 실패하는 것도 확인했어요. 이미지가 2장인 제품 1010이 있어서 걸러져요.
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
+- Swagger 스키마 변화 없음
+
+### 단위 6: product_detail (2026-12-10)
+
+**원인**
+
+쿼리 로그로 확인한 19개(데이터 많은 제품, 비로그인)의 구성이에요.
+
+| 대상 | 기존 코드 | 쿼리 |
+|---|---|---|
+| 제품 | `get_object()` | 1 |
+| 성분 → 성분 → 가이드 | `prefetch_related("ingredients__ingredient__guide")` | 3 |
+| 이미지 | `prefetch_related("images")` | 1 |
+| 리뷰 전체 | `prefetch_related("reviews")` | 1 |
+| 조회수 기록 | `record_view` | 3 (오늘 첫 조회면 5) |
+| 리뷰 평균 | `obj.reviews.aggregate(Avg)` | 1 |
+| 소분류 + 아이콘 | `get_smallCategories` | 1 |
+| 랭킹용 소분류 목록 | `get_ranking` | 1 |
+| **월간 랭킹** | `get_ranking` 반복문 | **소분류마다 1** |
+| 리뷰 이미지 | `get_reviewImages` | 1 |
+| 기타원료 수 | `product_other_ingredients.count()` | 1 |
+| 기타원료 목록 | `product_other_ingredients` (prefetch 없음) | 1 |
+| **기타원료 이름** | `other_ingredient.name` | **원료마다 1** |
+
+- N+1은 랭킹(소분류마다)과 기타원료 이름(원료마다) 두 곳이에요.
+- 리뷰는 개수를 세려고 전체를 불러왔고, 평균은 `aggregate`가 prefetch를 쓰지 않아 따로 한 번 더 조회했어요. 리뷰가 많은 제품일수록 메모리 비용이 커요.
+
+**해결**
+
+- **랭킹: 윈도우 함수로 소분류 전체를 쿼리 1개에.** `ProductDailyView`에서 제품이 속한 소분류들(`category_id__in`)과 기간으로 거른 뒤 (소분류, 제품)별로 조회수를 합쳐요. `ROW_NUMBER() OVER (PARTITION BY 소분류 ORDER BY 합계 DESC, 제품 id)`로 소분류마다 순위를 매기고 50위까지만 가져와요(`filter(rank__lte=50)`, Django가 바깥 쿼리의 WHERE로 만들어요). 그중 이 제품의 행만 골라 순위로 써요.
+  - 기존과 같은 정렬(`-totalViews`, `id`)과 같은 50위 제한이라 순위가 같아요. 50위 안에 없으면 기존처럼 `None`이에요.
+  - 집계(`Sum`)와 윈도우 함수를 한 `annotate`에 넣으면 윈도우 함수가 GROUP BY에 들어가 PostgreSQL이 거부해요. 그래서 `annotate`를 둘로 나눴어요.
+  - 바깥 쿼리에서 제품 id로 거르지 않은 이유: 윈도우 함수가 아닌 조건은 Django가 안쪽 WHERE에 넣어요. 그러면 순위를 매기기 전에 다른 제품이 빠져 모든 순위가 1이 돼요. 그래서 50위까지 받아 Python에서 골라요. 기존 코드도 소분류마다 50개를 받았어요.
+- **기타원료: `Prefetch` + `select_related`.** `ProductOtherIngredient`를 원료와 JOIN해서 쿼리 1개로 가져와요. 개수(`count()`)도 prefetch한 데이터로 계산해서 COUNT 쿼리가 없어졌어요.
+- **성분: `Prefetch` + `select_related("ingredient__guide")`.** 3개였던 prefetch 쿼리가 JOIN 1개가 돼요. 가이드는 역방향 OneToOne이라 없으면 `getattr(..., "guide", None)`이 기존처럼 None을 돌려줘요.
+- **리뷰 개수·평균: 제품 조회에 `annotate`.** `Count("reviews")`, `Avg("reviews__rate")`를 제품 쿼리에 붙이고 리뷰 prefetch는 뺐어요. 제품 1개만 조회하고 JOIN하는 다대일 관계가 리뷰 하나뿐이라 개수가 부풀지 않아요. 그래서 단위 1처럼 서브쿼리를 쓰지 않고 JOIN + GROUP BY로 충분해요. 반올림(`round(float(...), 2)`)은 그대로예요.
+- 그대로 둔 것:
+  - `record_view` 3~5개: 조회수 증가는 부작용이라 유지해요(1장 원칙).
+  - 소분류 + 아이콘, 랭킹용 소분류 목록 2개: 하나로 합칠 수 있지만, 랭킹용 목록에는 정렬이 없어서 합치면 `ranking` 순서가 바뀔 수 있어요. 쿼리 1개를 줄이려고 응답 순서 위험을 지지 않았어요.
+  - 이미지, 리뷰 이미지 각 1개, 로그인 시 내 리뷰 여부 1개: 반복이 아니에요.
+
+**결과**
+
+| | 데이터 많은 제품 | 빈 제품 (오늘 첫 조회) |
+|---|---|---|
+| before | 19 | 17 |
+| after | 11 | 14 |
+
+- 소분류가 1개 → 3개로 늘어도 쿼리 수가 같아요 (쿼리 수 테스트 통과).
+- 정답 비교 통과 (응답 변화 없음), 조회수 증가·daily_view 생성 테스트 통과.
+- 정답 데이터의 랭킹은 모두 1위라 순위 계산이 틀려도 걸러지지 않을 수 있어요. 그래서 임시 테스트로 기존 반복문과 새 쿼리의 결과를 직접 비교했어요. 제품 400개, 소분류 3개, 무작위 조회수(동점 포함, 오늘·30일 이전 포함, 같은 소분류 중복 연결 포함)에서 모든 제품의 결과가 같았어요. 순위 1~50위와 조회수는 있지만 50위 밖이라 `None`인 287건을 확인했어요. 임시 테스트는 커밋하지 않았어요.
+- 쿼리 수 테스트 2개 `@expectedFailure` 제거 → 남은 `@expectedFailure` 없음
 - Swagger 스키마 변화 없음
 
 ## 10. 범위 밖 후속 과제

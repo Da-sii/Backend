@@ -6,7 +6,6 @@
 """
 
 from datetime import timedelta
-from unittest import expectedFailure
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -139,7 +138,6 @@ class QueryCountDoesNotGrowTests(APITestCase):
         self.assert_same_count("/products/category/", grow=grow)
 
     # --- 작업 단위 6 ---
-    @expectedFailure
     def test_product_detail(self):
         """제품이 속한 소분류가 늘어도 그대로인지 (소분류마다 랭킹 쿼리가 나가던 구조)."""
         self.add_products(2)
@@ -189,6 +187,5 @@ class QueryCountReducedTests(GoldenTestCase):
         )
 
     # --- 작업 단위 6 ---
-    @expectedFailure
     def test_product_detail(self):
         self.assert_reduced("product_detail", f"/products/{fx.P_RICH}/")
