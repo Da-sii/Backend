@@ -1,6 +1,6 @@
 # N+1 쿼리 리팩토링 작업 계획 (#294)
 
-> 측정 방법과 before 수치는 [BENCHMARK.md](BENCHMARK.md)를 보세요.
+> 측정 방법과 before/after 수치는 [BENCHMARK.md](BENCHMARK.md)를 보세요.
 
 ## 1. 배경
 
@@ -191,7 +191,7 @@ python manage.py test products review
 - [x] 단위 5: random_products (9장 참고)
 - [x] 단위 6: product_detail (9장 참고)
 - [x] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 (9장 참고)
-- [ ] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록 ← **다음에 여기서 시작**
+- [x] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록 (2026-12-11, BENCHMARK.md 6장)
 
 ## 7. 작업 규칙
 

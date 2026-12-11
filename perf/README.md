@@ -7,11 +7,11 @@
 | 문서 | 내용 |
 |---|---|
 | [PLAN.md](PLAN.md) | 배경, 범위, **검증 기준**, 테스트 데이터와 실행 방법, 작업 단위, 진행 상태, 결정 사항. **먼저 읽으세요** |
-| [BENCHMARK.md](BENCHMARK.md) | 측정 조건, before 결과, 응답시간 해석, 측정 스크립트 검증, after 측정 시 주의할 점 |
+| [BENCHMARK.md](BENCHMARK.md) | 측정 조건, before 결과, 응답시간 해석, 측정 스크립트 검증, after 측정 시 주의할 점, before/after 비교 결과 |
 
 ## 현재 상태
 
-before 측정, 정답 기록(리팩토링 전 코드), 쿼리 수 테스트까지 커밋했어요 (2026-12-07, `4b4ded8`). 작업 단위 1(list / search / ranking, 2026-12-08), 2(main), 3(category), 4(rating_stats, 2026-12-09), 5(random_products), 6(product_detail, 2026-12-10)을 끝내고 쿼리 수를 `assertNumQueries`로 고정했어요. 다음 단계는 같은 날 before/after 측정이에요.
+before 측정, 정답 기록(리팩토링 전 코드), 쿼리 수 테스트까지 커밋했어요 (2026-12-07, `4b4ded8`). 작업 단위 1(list / search / ranking, 2026-12-08), 2(main), 3(category), 4(rating_stats, 2026-12-09), 5(random_products), 6(product_detail, 2026-12-10)을 끝내고 쿼리 수를 `assertNumQueries`로 고정했어요. 2026-12-11에 before/after를 같은 날 연달아 측정했어요. 리팩토링한 8개 엔드포인트의 쿼리 수는 203개에서 31개로, avg 응답시간 합계는 77% 줄었어요 ([BENCHMARK.md](BENCHMARK.md) 6장).
 자세한 진행 상황은 [PLAN.md 6장](PLAN.md#6-진행-순서와-상태)에 있어요.
 
 ## 파일
