@@ -226,12 +226,28 @@ xychart-beta horizontal
 
 ### 테스트의 쿼리 수와 다른 이유
 
-`test_query_counts.py`에 고정한 값과 benchmark의 쿼리 수는 측정 방식 때문에 다음처럼 다르다. before에도 똑같이 차이가 났다.
+PLAN.md 9장의 쿼리 수는 **테스트 DB(고정 가상 데이터)** 기준이고, 이 장의 쿼리 수는 **운영 DB benchmark** 기준이다. 같은 엔드포인트라도 숫자가 다르며, 원인은 두 가지다.
 
-| 엔드포인트 | 테스트 | benchmark | 차이 원인 |
+**1. 측정 경로가 달라서 (after도 다름)**
+
+| 엔드포인트 | 테스트 before → after | benchmark before → after | 차이 원인 |
 |---|---:|---:|---|
-| random_products | 2 | 3 | benchmark는 JWT 토큰으로 인증해서 사용자 조회 쿼리가 1개 더 나간다. 테스트는 `force_authenticate`를 써서 이 쿼리가 없다 |
-| product_detail | 11 | 14 | benchmark는 요청마다 롤백해서 매번 "그날 첫 조회" 경로(daily_view INSERT, +3)를 탄다 (1장 "DB 변경 격리") |
+| product_detail | 19 → 11 | 19 → 14 | benchmark는 요청마다 롤백해서 매번 "그날 첫 조회" 경로(SAVEPOINT · daily_view INSERT · RELEASE, +3)를 탄다 (1장 "DB 변경 격리"). 비로그인 호출이라 인증과는 관계없다. 테스트에서도 "오늘 첫 조회" 요청은 14개로 고정돼 있다 (PLAN.md 9장 "쿼리 수 고정") |
+| random_products | 6 → 2 | 7 → 3 | benchmark는 JWT 토큰으로 인증해서 사용자 조회 쿼리가 1개 더 나간다. 테스트는 `force_authenticate`를 써서 이 쿼리가 없다 |
+
+- product_detail의 before는 둘 다 19지만 구성이 다르다. 테스트는 소분류가 여러 개이고 오늘 조회 기록이 이미 있는 제품이고, benchmark(제품 203)는 소분류 1개에 첫 조회 경로(+3)다. 그래서 감소 폭(8개, 5개)을 서로 비교하지 않는다.
+- benchmark의 14는 PLAN.md 9장 "쿼리 수 고정"에 나오는 실험(기타원료 prefetch를 빼면 11→14)과 숫자만 같다. 그 실험은 테스트가 회귀를 잡는지 확인하려고 일부러 해 본 것이고 코드에 남지 않았다. 제품 203은 기타원료가 0개라 그 회귀가 있더라도 원료마다 나가는 쿼리가 생기지 않는다.
+
+**2. 데이터 양이 달라서 (before만 다르고 after는 같음)**
+
+| 엔드포인트 | 테스트 before → after | benchmark before → after |
+|---|---:|---:|
+| product_list · search · ranking | 8 / 20 → 2 | 32 → 2 |
+| product_main | 11 / 27 → 3 | 61 → 3 |
+| product_category | 5 / 8 → 3 | 12 → 3 |
+| review_rating_stats | 8 → 2 | 8 → 2 |
+
+before는 제품·소분류·카테고리 수만큼 쿼리가 늘어서 데이터가 많은 운영 DB에서 더 크다 (테스트의 두 숫자는 데이터를 늘리기 전과 후). after는 데이터 양과 상관없이 같다. 숫자가 다른 것 자체가 N+1이 해결됐다는 근거다.
 
 ### 응답 스냅샷 비교
 
