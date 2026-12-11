@@ -186,6 +186,44 @@ N+1은 아니지만 쿼리가 많은 엔드포인트:
 - **건드리지 않은 7개 엔드포인트:** 쿼리 수가 같고 응답시간 차이도 ±5% 안이다. 두 측정의 환경이 같았다는 근거로 볼 수 있다.
 - **p95도 함께 줄었다.** 예를 들어 product_list의 p95는 595.0ms에서 75.7ms가 됐다. 쿼리 왕복이 많을수록 네트워크가 흔들릴 때 영향을 받는 횟수도 많아서, before는 응답시간 편차가 컸다.
 
+### 차트 (리팩토링한 8개 엔드포인트)
+
+회색 막대가 before, 파란 막대가 after다. 두 막대는 같은 자리에 겹쳐 그려지므로, 회색이 보이는 길이만큼 줄어든 것이다.
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#B0B0B0, #2563EB"
+---
+xychart-beta horizontal
+    title "쿼리 수 (회색 before, 파랑 after)"
+    x-axis [product_main, product_list, product_search, product_ranking, product_detail, product_category, random_products, review_rating_stats]
+    y-axis "쿼리 수" 0 --> 70
+    bar [61, 32, 32, 32, 19, 12, 7, 8]
+    bar [3, 2, 2, 2, 14, 3, 3, 2]
+```
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#B0B0B0, #2563EB"
+---
+xychart-beta horizontal
+    title "avg 응답시간 ms (회색 before, 파랑 after)"
+    x-axis [product_main, product_list, product_search, product_ranking, product_detail, product_category, random_products, review_rating_stats]
+    y-axis "ms" 0 --> 700
+    bar [672.4, 410.9, 392.4, 378.6, 216.9, 163.9, 122.3, 93.1]
+    bar [76.0, 72.3, 71.1, 43.8, 168.6, 46.8, 45.2, 34.6]
+```
+
+- 두 차트의 모양이 거의 같다. 3장에서 본 것처럼 응답시간 대부분이 쿼리 왕복이라서, 쿼리 수가 줄어든 만큼 응답시간도 줄었다.
+- 예외는 product_detail이다. N+1이 아니라 서로 다른 집계 쿼리를 합친 것이라 줄어든 폭(19→14)이 작고, 응답시간도 22%만 줄었다.
+- product_detail을 빼면 after 막대가 모두 비슷한 길이(쿼리 2~3개, 35~76ms)로 모인다. 데이터 양과 상관없이 쿼리 수가 고정됐다는 뜻이다 (`test_query_counts.py`).
+
 ### 테스트의 쿼리 수와 다른 이유
 
 `test_query_counts.py`에 고정한 값과 benchmark의 쿼리 수는 측정 방식 때문에 다음처럼 다르다. before에도 똑같이 차이가 났다.
