@@ -483,3 +483,10 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰인다. `order_by`, `value
   - PostgreSQL 서비스 컨테이너를 띄운다. 호스트가 `localhost`라서 테스트의 로컬 DB 확인(`products/tests/support.py`)을 그대로 통과한다.
   - 필수 환경변수(DB, AWS 등)는 테스트용 가짜 값으로 채운다. 실제 키는 넣지 않는다.
   - 실패하면 PR에서 머지하지 못하도록 브랜치 보호 규칙에 연결하는 것도 함께 검토한다.
+- **DB 연결 재사용 검토**: 운영 트레이스에서 요청마다 DB 연결(`connect`)에 약 30ms가 든다 (BENCHMARK.md 7장). `CONN_MAX_AGE: 0`이라 요청마다 연결을 새로 맺기 때문이다. 쿼리 수를 2~3개로 줄인 뒤에는 응답시간에서 이 비용의 비중이 커진다.
+  - `CONN_MAX_AGE`를 늘리거나 커넥션 풀을 쓰는 방법을 검토한다.
+  - Supabase 풀러 방식(session / transaction)과 Cloud Run 인스턴스 수에 따라 연결 수 제한에 걸릴 수 있어서, 적용 전에 따로 검증한다.
+- **리뷰 상세 응답에서 작성자 이메일 제거 (review 앱)**: 리뷰 상세 API(`/review/detail/{id}/`)는 로그인 없이 호출할 수 있는데(`AllowAny`), 응답의 작성자 정보에 이메일이 들어 있다 (`review/views.py`의 `ReviewDetailView`). 리뷰 id가 순번이라 id를 바꿔가며 호출하면 리뷰 작성자 전원의 이메일을 모을 수 있다. benchmark 스냅샷(`perf/snapshots/*/review_detail.json`)을 보다가 발견했다.
+  - 현재 리뷰 작성자는 모두 스태프 계정이라 당장 문제는 없다. 일반 사용자가 리뷰를 쓰기 전에 처리한다.
+  - 앱이 이 필드를 쓰는지 먼저 확인한다. 쓰지 않으면 응답과 Swagger 예시에서 `email`을 뺀다. "내 리뷰인지" 판단에 쓰고 있다면 앱이 `id`로 비교하도록 먼저 바꾼다.
+  - 응답이 바뀌는 변경이라 리팩토링(#294)과 별도 이슈로 진행한다.
