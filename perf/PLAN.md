@@ -1,14 +1,15 @@
-# N+1 쿼리 리팩토링 작업 계획 (#294)
+# 조회 API 쿼리 개선 작업 계획 (#294)
 
-> 측정 방법과 before/after 수치는 [BENCHMARK.md](BENCHMARK.md)를 보세요.
+> 측정 방법과 before/after 수치는 [BENCHMARK.md](BENCHMARK.md)에 있다.
 
 ## 1. 배경
 
-- 주요 조회 API에서 목록 항목마다 쿼리가 따로 나가는 **N+1 패턴**이 확인됐어요.
-  `product_main`은 요청 한 번에 쿼리 61개, `product_list`·`search`·`ranking`은 32개예요.
-- 응답시간의 약 89%가 쿼리 시간이고, 쿼리 1개당 약 14ms가 들어요. 이 시간은 대부분 DB 왕복으로 추정돼요.
-  **SQL이 무거워서가 아니라 왕복을 너무 많이 해서 느린 구조**라서, 쿼리 수를 줄이면 응답시간도 거의 비례해서 줄어요.
-- 이전에 #268에서 리팩토링을 시도했지만 main에 머지되지 않았어요. 이번에는 현재 main(`3887029`)에서 처음부터 다시 진행해요.
+- 주요 조회 API에서 목록 항목마다 쿼리가 따로 나가는 **N+1 패턴**이 확인됐다.
+  `product_main`은 요청 한 번에 쿼리 61개, `product_list`·`search`·`ranking`은 32개다.
+- 응답시간의 약 89%가 쿼리 시간이고, 쿼리 1개당 약 14ms가 든다. 이 시간은 대부분 DB 왕복으로 추정된다.
+  **SQL이 무거워서가 아니라 왕복을 너무 많이 해서 느린 구조**라서, 쿼리 수를 줄이면 응답시간도 거의 비례해서 줄어든다.
+- N+1이 아니어도 쿼리가 많거나 불필요한 데이터를 불러오는 곳(product_detail의 prefetch·집계 쿼리, random_products의 후보 전체 조회)도 함께 개선한다.
+- 이전에 #268에서 리팩토링을 시도했지만 main에 머지되지 않았다. 이번에는 현재 main(`3887029`)에서 처음부터 다시 진행한다.
 
 ## 2. 범위
 
@@ -23,58 +24,58 @@
 | product_category | 12 | 대분류마다 중분류, 중분류마다 소분류 조회 |
 | review_rating_stats | 8 | 별점(1~5)마다 COUNT |
 | random_products | 7 | 제품마다 대표 이미지 조회 |
-| product_detail | 19 | 반복은 아니지만 필드마다 쿼리가 따로 나가요 (아래 참고) |
+| product_detail | 19 | 반복은 아니지만 필드마다 쿼리가 따로 나감 (아래 참고) |
 
-**product_detail을 포함한 이유:** API 하나에서 쿼리가 19개 나가는 건 N+1이 아니더라도 줄일 가치가 있어요.
-기능을 추가하면서 N+1을 피하려고 `prefetch_related`를 늘린 것이 오히려 쿼리 수를 늘린 것으로 보여요.
-prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조회하는 상세 API에서는 이 비용이 그대로 드러나요.
+**product_detail을 포함한 이유:** API 하나에서 쿼리가 19개 나가는 건 N+1이 아니더라도 줄일 가치가 있다.
+기능을 추가하면서 N+1을 피하려고 `prefetch_related`를 늘린 것이 오히려 쿼리 수를 늘린 것으로 보인다.
+prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조회하는 상세 API에서는 이 비용이 그대로 드러난다.
 현재 쿼리가 나가는 곳(코드 기준, 정확한 구성은 작업을 시작할 때 쿼리 로그로 확인):
 
 - 조회와 prefetch: 제품, 성분→성분→가이드, 이미지, 리뷰
-- 조회수 기록(`record_view`): viewCount UPDATE, daily_view 조회·생성·갱신. **부작용이라 동작은 그대로 유지**해야 해요
+- 조회수 기록(`record_view`): viewCount UPDATE, daily_view 조회·생성·갱신. **부작용이라 동작은 그대로 유지**해야 한다
 - serializer: 리뷰 이미지, 리뷰 평균(`aggregate`는 prefetch를 쓰지 않음), 소분류, 기타원료 수, 랭킹 계산(**소분류마다 1번**), 로그인 시 내 리뷰 여부
-- **기타원료 N+1:** 기타원료 목록을 가져온 뒤 원료 이름을 항목마다 따로 조회해요 (테스트 쿼리 로그에서 확인)
+- **기타원료 N+1:** 기타원료 목록을 가져온 뒤 원료 이름을 항목마다 따로 조회한다 (테스트 쿼리 로그에서 확인)
 
 **범위 밖:** 데이터를 변경하는 API(POST/PUT/DELETE), 외부 API를 호출하는 쿠팡 리다이렉트.
-**조건부:** benchmark에서 제외한 3개(mypage_user_info, user_reviews, review_user_check)는 리팩토링이 그 코드를 건드릴 때만 테스트에 넣어요 (8장).
+**조건부:** benchmark에서 제외한 3개(mypage_user_info, user_reviews, review_user_check)는 리팩토링이 그 코드를 건드릴 때만 테스트에 넣는다 (8장).
 
 ## 3. 검증 기준
 
 ### 3-1. 정합성: 필수 통과
 
-**리팩토링 전후 API 응답 JSON이 완전히 같아야 해요.**
+**리팩토링 전후 API 응답 JSON이 완전히 같아야 한다.**
 
-- 운영 DB가 아니라, 테스트할 때마다 Django가 새로 만드는 **빈 테스트 DB에 가상 데이터셋**을 넣어요 (4장).
-  데이터가 절대 바뀌지 않아야, 응답이 달라졌을 때 코드 때문이라고 확신할 수 있어요.
-- **리팩토링 전 코드로 응답을 정답(golden) 파일로 한 번 기록**해요. 기록한 정답은 커밋해요.
-- 리팩토링한 뒤에는 같은 데이터로 호출한 응답이 정답과 같은지 비교해요.
-- **"같다"의 정의:** 키, 값, 타입(`null`과 `0`, 정수와 실수), 목록 순서까지 모두 같아야 해요.
-  응답을 JSON 텍스트로 바꿔 비교해서 `3`과 `3.0` 같은 차이도 잡아요.
-  랜덤 결과를 쓰는 부분(random_products, main의 randomGuides)은 후보가 전부 반환되도록 데이터를 맞추고, id 순으로 정렬한 뒤 똑같이 비교해요.
-- **부작용 유지:** product_detail은 계속 viewCount를 1 올리고 daily_view를 기록해야 해요.
-- 정답은 응답을 일부러 바꿀 때만 다시 기록해요. 리팩토링에서는 그런 일이 없어야 해요.
+- 운영 DB가 아니라, 테스트할 때마다 Django가 새로 만드는 **빈 테스트 DB에 가상 데이터셋**을 넣는다 (4장).
+  데이터가 절대 바뀌지 않아야, 응답이 달라졌을 때 코드 때문이라고 확신할 수 있다.
+- **리팩토링 전 코드로 응답을 정답(golden) 파일로 한 번 기록**한다. 기록한 정답은 커밋한다.
+- 리팩토링한 뒤에는 같은 데이터로 호출한 응답이 정답과 같은지 비교한다.
+- **"같다"의 정의:** 키, 값, 타입(`null`과 `0`, 정수와 실수), 목록 순서까지 모두 같아야 한다.
+  응답을 JSON 텍스트로 바꿔 비교해서 `3`과 `3.0` 같은 차이도 잡는다.
+  랜덤 결과를 쓰는 부분(random_products, main의 randomGuides)은 후보가 전부 반환되도록 데이터를 맞추고, id 순으로 정렬한 뒤 똑같이 비교한다.
+- **부작용 유지:** product_detail은 계속 viewCount를 1 올리고 daily_view를 기록해야 한다.
+- 정답은 응답을 일부러 바꿀 때만 다시 기록한다. 리팩토링에서는 그런 일이 없어야 한다.
 
-고정 데이터에는 리팩토링에서 흔히 생기는 버그를 잡을 경우를 일부러 넣어요.
+고정 데이터에는 리팩토링에서 흔히 생기는 버그를 잡을 경우를 일부러 넣는다.
 
 | 경우 | 잡으려는 버그 |
 |---|---|
 | 리뷰 0개, 이미지 0개인 제품 | 평균 `null`이 `0`이 되거나, 이미지 `null` 처리가 바뀌는 문제 |
-| 리뷰 여러 개와 이미지 여러 개를 함께 가진 제품 | `annotate`를 여러 개 붙일 때 JOIN 때문에 COUNT·SUM이 곱해지는 문제 (예: 리뷰 3 × 이미지 2 → 리뷰 수 6). 랭킹은 이미 `Sum("daily_views__views")`를 쓰고 있어서 특히 주의해야 해요 |
+| 리뷰 여러 개와 이미지 여러 개를 함께 가진 제품 | `annotate`를 여러 개 붙일 때 JOIN 때문에 COUNT·SUM이 곱해지는 문제 (예: 리뷰 3 × 이미지 2 → 리뷰 수 6). 랭킹은 이미 `Sum("daily_views__views")`를 쓰고 있어서 특히 주의해야 한다 |
 | 조회수나 리뷰 수가 같은 제품 | 정렬 순서가 바뀌는 문제 (현재는 `id`로 동점을 정렬) |
 | 대분류·중분류·소분류가 여러 개인 구조 | 카테고리 묶음과 순서가 바뀌는 문제 |
 
 ### 3-2. 쿼리 수: 필수 통과
 
-엔드포인트의 구조에 따라 판정 방법이 두 가지예요.
+엔드포인트의 구조에 따라 판정 방법이 두 가지다.
 
 | 판정 방법 | 대상 | 이유 |
 |---|---|---|
-| **데이터가 늘어도 쿼리 수가 그대로** | product_list, product_search, product_ranking, product_main, product_category, product_detail | 제품·소분류·카테고리 수만큼 쿼리가 늘어나는 구조예요. 데이터를 늘려도 쿼리 수가 같으면 N+1이 해결된 거예요. product_detail은 제품이 속한 소분류 수만큼 랭킹 쿼리가 늘어나요 |
-| **before보다 줄었는지** | review_rating_stats, random_products, product_detail | 데이터가 늘어도 쿼리 수가 원래 변하지 않는 구조예요. rating_stats는 별점 1~5마다 1번씩 고정이고, random_products는 최대 3개만 조회해요. 그래서 위 방법으로는 판정이 안 돼요 |
+| **데이터가 늘어도 쿼리 수가 그대로** | product_list, product_search, product_ranking, product_main, product_category, product_detail | 제품·소분류·카테고리 수만큼 쿼리가 늘어나는 구조다. 데이터를 늘려도 쿼리 수가 같으면 N+1이 해결된 것이다. product_detail은 제품이 속한 소분류 수만큼 랭킹 쿼리가 늘어난다 |
+| **before보다 줄었는지** | review_rating_stats, random_products, product_detail | 데이터가 늘어도 쿼리 수가 원래 변하지 않는 구조다. rating_stats는 별점 1~5마다 1번씩 고정이고, random_products는 최대 3개만 조회한다. 그래서 위 방법으로는 판정이 안 된다 |
 
-- 테스트는 리팩토링 전 코드에서 **실패하도록** 먼저 작성하고 `expectedFailure`로 표시해요. 작업 단위를 끝낼 때마다 표시를 떼서 "이 단위가 끝났다"를 테스트로 확인해요.
-  (표시가 남아 있는데 테스트가 통과하면 unittest가 "예상하지 못한 성공"으로 실패 처리해요. 그래서 표시를 떼는 걸 잊을 수 없어요.)
-- 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막아요 (9장 "쿼리 수 고정").
+- 테스트는 리팩토링 전 코드에서 **실패하도록** 먼저 작성하고 `expectedFailure`로 표시한다. 작업 단위를 끝낼 때마다 표시를 떼서 "이 단위가 끝났다"를 테스트로 확인한다.
+  (표시가 남아 있는데 테스트가 통과하면 unittest가 "예상하지 못한 성공"으로 실패 처리한다. 그래서 표시를 떼는 걸 잊을 수 없다.)
+- 리팩토링이 끝난 엔드포인트는 정확한 쿼리 수를 `assertNumQueries`로 고정해서, 나중에 다시 늘어나는 걸 막는다 (9장 "쿼리 수 고정").
 - 리팩토링 전 코드에서 잰 값 (테스트 DB 기준, `products/tests/test_query_counts.py`):
 
   | 테스트 | 리팩토링 전 |
@@ -85,35 +86,35 @@ prefetch는 관계 하나마다 쿼리 1개를 쓰는데, 객체 하나만 조�
   | detail: 제품의 소분류 1개 → 3개 | 14 → 16 |
   | rating_stats / random_products / detail (가상 데이터셋) | 8 / 6 / 19 (이보다 적어야 통과) |
 - 목표치(운영 DB 기준, 대략): main은 한 자릿수, list·search·ranking은 5개 안팎, category는 3개 안팎, rating_stats와 random_products는 3~4개.
-  목표치는 방향을 잡기 위한 참고이고, 합격 기준은 위 표예요.
+  목표치는 방향을 잡기 위한 참고이고, 합격 기준은 위 표다.
 
-### 3-3. 응답시간: 보고만 해요
+### 3-3. 응답시간: 보고만 함
 
-- 운영 서울 DB에서 benchmark로 **before와 after를 같은 날 연달아** 측정해서 BENCHMARK.md에 기록해요.
-- 날마다 최대 26%까지 흔들려서 합격/불합격 기준으로 쓰지 않아요.
+- 운영 서울 DB에서 benchmark로 **before와 after를 같은 날 연달아** 측정해서 BENCHMARK.md에 기록한다.
+- 날마다 최대 26%까지 흔들려서 합격/불합격 기준으로 쓰지 않는다.
 
 ### 3-4. 테스트를 쓰는 이유
 
-운영 DB 스냅샷 비교(`perf/snapshots/`)로도 확인할 수는 있지만, 이번 작업의 합격 기준으로 쓰기에는 한계가 있어요.
+운영 DB 스냅샷 비교(`perf/snapshots/`)로도 확인할 수는 있지만, 이번 작업의 합격 기준으로 쓰기에는 한계가 있다.
 
-- 조회수와 리뷰가 계속 바뀌어서, 리팩토링과 상관없는 차이가 섞여요.
-- 리뷰 0개나 동점 같은 예외 경우가 운영 데이터에 있다는 보장이 없어요.
-- 매번 운영 DB에 접속해야 해요. 테스트는 로컬에서 몇 초면 끝나요.
+- 조회수와 리뷰가 계속 바뀌어서, 리팩토링과 상관없는 차이가 섞인다.
+- 리뷰 0개나 동점 같은 예외 경우가 운영 데이터에 있다는 보장이 없다.
+- 매번 운영 DB에 접속해야 한다. 테스트는 로컬에서 몇 초면 끝난다.
 
-그래서 테스트는 **최소한으로** 만들어요. 정답 비교와 쿼리 수 증가 여부 확인, 이 두 가지만 넣어요.
-운영 스냅샷은 참고용으로만 써요.
+그래서 테스트는 **최소한으로** 만든다. 정답 비교와 쿼리 수 증가 여부 확인, 이 두 가지만 넣는다.
+운영 스냅샷은 참고용으로만 쓴다.
 
 ## 4. 테스트 데이터와 실행 방법
 
 ### 4-1. 응답이 흔들리지 않게 막아둔 것
 
-정답 비교는 **코드가 그대로면 응답도 항상 같아야** 의미가 있어요. 그런데 코드가 같아도 응답이 달라지는 경우가 세 가지 있어서, 데이터를 만들 때 미리 막아둬요.
+정답 비교는 **코드가 그대로면 응답도 항상 같아야** 의미가 있다. 그런데 코드가 같아도 응답이 달라지는 경우가 세 가지 있어서, 데이터를 만들 때 미리 막아둔다.
 
 | 흔들리는 이유 | 쉽게 말하면 | 막는 방법 |
 |---|---|---|
-| 자동 번호(id) | DB가 번호를 1, 2, 3… 자동으로 붙이는데, 앞 테스트가 번호를 써버리면 같은 제품이 다른 번호가 돼요 | 모든 데이터의 번호를 직접 지정해요 (제품 1001~1012 등) |
-| "오늘" 기준 계산 | 랭킹·메인은 "오늘", "어제" 조회수로 계산하는데, 정답을 기록한 날과 테스트하는 날이 다르면 결과가 달라져요 | 조회수를 "오늘", "어제", "10일 전"처럼 **실행하는 날 기준**으로 넣어요 |
-| 랜덤 선택 | 메인의 추천 가이드와 random_products는 매번 무작위로 골라요 | 후보 수를 반환 개수 이하로 만들어 항상 전부 나오게 하고, id 순으로 정렬해서 비교해요 |
+| 자동 번호(id) | DB가 번호를 1, 2, 3… 자동으로 붙이는데, 앞 테스트가 번호를 써버리면 같은 제품이 다른 번호가 된다 | 모든 데이터의 번호를 직접 지정 (제품 1001~1012 등) |
+| "오늘" 기준 계산 | 랭킹·메인은 "오늘", "어제" 조회수로 계산하는데, 정답을 기록한 날과 테스트하는 날이 다르면 결과가 달라진다 | 조회수를 "오늘", "어제", "10일 전"처럼 **실행하는 날 기준**으로 저장 |
+| 랜덤 선택 | 메인의 추천 가이드와 random_products는 매번 무작위로 고른다 | 후보 수를 반환 개수 이하로 만들어 항상 전부 나오게 하고, id 순으로 정렬해서 비교한다 |
 
 ### 4-2. 가상 데이터셋 (`products/tests/fixtures.py`)
 
@@ -148,13 +149,13 @@ UPDATE_GOLDEN=1 python manage.py test products review
 python manage.py test products review
 ```
 
-- 테스트 DB는 `.env`의 **로컬 PostgreSQL**에 `test_dasii_db`로 만들어졌다가 지워져요. 운영 DB에는 들어가지 않아요.
-- DB 주소가 로컬이 아니면 테스트가 시작 전에 멈춰요 (`products/tests/support.py`). 운영 DB 환경변수를 덮어쓴 상태로 실행하는 실수를 막기 위해서예요.
-- 로컬 DB 계정(`dasii_user`)에 **DB 생성 권한(CREATEDB)**이 있어야 해요.
+- 테스트 DB는 `.env`의 **로컬 PostgreSQL**에 `test_dasii_db`로 만들어졌다가 지워진다. 운영 DB에는 들어가지 않는다.
+- DB 주소가 로컬이 아니면 테스트가 시작 전에 멈춘다 (`products/tests/support.py`). 운영 DB 환경변수를 덮어쓴 상태로 실행하는 실수를 막기 위해서다.
+- 로컬 DB 계정(`dasii_user`)에 **DB 생성 권한(CREATEDB)**이 있어야 한다.
 
 ## 5. 작업 단위
 
-작업은 API 하나씩이 아니라 **N+1 원인이 같은 것끼리** 묶어서 진행해요. 같은 코드를 고치면 함께 해결되기 때문이에요.
+작업은 API 하나씩이 아니라 **원인이 같은 것끼리** 묶어서 진행한다. 같은 코드를 고치면 함께 해결되기 때문이다.
 
 | 단위 | 대상 | 공통 원인 |
 |---|---|---|
@@ -167,8 +168,8 @@ python manage.py test products review
 
 단위 하나를 끝낼 때마다:
 
-1. 테스트를 **전체** 실행해요. 공유 serializer를 고쳐서 다른 API가 깨지지 않았는지도 함께 확인돼요.
-2. 통과하면 그 단위만 커밋해요 (`refactor: ...(#294)`). 문제가 생기면 그 커밋만 되돌리면 돼요.
+1. 테스트를 **전체** 실행한다. 공유 serializer를 고쳐서 다른 API가 깨지지 않았는지도 함께 확인된다.
+2. 통과하면 그 단위만 커밋한다 (`refactor: ...(#294)`). 문제가 생기면 그 커밋만 되돌리면 된다.
 
 ## 6. 진행 순서와 상태
 
@@ -197,22 +198,22 @@ python manage.py test products review
 
 - 브랜치: `refactor/#294_query`
 - 커밋 메시지: `type: 설명(#294)`. 작업 단위마다 커밋 1개.
-- 리팩토링은 응답을 바꾸지 않아요. 응답을 바꿔야 하는 상황이 생기면 작업을 멈추고 먼저 논의해요.
-- 어드민 코드(`products/admin_views.py` 등)는 이번 범위에 포함하지 않아요.
-- 코드에는 변경 이유나 이력을 설명하는 주석을 달지 않아요. 원인, 해결 방법, 선택 이유는 9장 작업 기록에 남겨요.
+- 리팩토링은 응답을 바꾸지 않는다. 응답을 바꿔야 하는 상황이 생기면 작업을 멈추고 먼저 논의한다.
+- 어드민 코드(`products/admin_views.py` 등)는 이번 범위에 포함하지 않는다.
+- 코드에는 변경 이유나 이력을 설명하는 주석을 달지 않는다. 원인, 해결 방법, 선택 이유는 9장 작업 기록에 남긴다.
 
 ## 8. 결정 사항 (2026-12-07)
 
 | 항목 | 결정 | 이유 |
 |---|---|---|
-| product_detail 포함 여부 | **포함** (작업 단위 6) | 쿼리 19개는 N+1이 아니어도 많아요. 기능을 추가하면서 늘어난 prefetch·집계 쿼리를 함께 정리해요 |
-| benchmark에서 제외한 3개 (mypage_user_info, user_reviews, review_user_check) | **리팩토링이 그 코드를 건드릴 때만** 테스트에 넣어요 | 이번 대상이 아니면 테스트를 늘릴 필요가 없어요. 건드리게 되면 테스트 DB에 리뷰가 있는 로그인 사용자를 만들어 검증해요 |
+| product_detail 포함 여부 | **포함** (작업 단위 6) | 쿼리 19개는 N+1이 아니어도 많다. 기능을 추가하면서 늘어난 prefetch·집계 쿼리를 함께 정리한다 |
+| benchmark에서 제외한 3개 (mypage_user_info, user_reviews, review_user_check) | **리팩토링이 그 코드를 건드릴 때만** 테스트에 추가 | 이번 대상이 아니면 테스트를 늘릴 필요가 없다. 건드리게 되면 테스트 DB에 리뷰가 있는 로그인 사용자를 만들어 검증한다 |
 | 테스트와 정답 파일 위치 | 앱별 `tests/` 패키지 + `tests/golden/` | 아래 참고 |
 
 **테스트 파일 위치**
 
 ```
-products/tests/            ← 기존 products/tests.py(빈 파일)를 패키지로 바꿔요
+products/tests/            ← 기존 products/tests.py(빈 파일)를 패키지로 전환
   __init__.py              ← 로컬 DB 확인 (support 불러오기)
   support.py               ← 로컬 DB 확인, 정답 비교·기록 도구
   fixtures.py              ← 가상 데이터셋
@@ -225,7 +226,7 @@ review/tests/              ← review_rating_stats, random_products용
   golden/*.json
 ```
 
-`products/tests.py`와 `products/tests/`는 함께 있을 수 없어서, 빈 파일인 `products/tests.py`는 지워요.
+`products/tests.py`와 `products/tests/`는 함께 있을 수 없어서, 빈 파일인 `products/tests.py`는 지운다.
 
 ## 9. 작업 기록
 
@@ -233,7 +234,7 @@ review/tests/              ← review_rating_stats, random_products용
 
 **원인**
 
-목록 serializer 3개(`ProductsListSerializer`, `ProductSearchSerializer`, `ProductRankingSerializer`)가 제품마다 쿼리를 3개씩 보냈어요.
+목록 serializer 3개(`ProductsListSerializer`, `ProductSearchSerializer`, `ProductRankingSerializer`)가 제품마다 쿼리를 3개씩 보냈다.
 
 | 필드 | 기존 코드 | 쿼리 |
 |---|---|---|
@@ -241,17 +242,17 @@ review/tests/              ← review_rating_stats, random_products용
 | `reviewCount` | `obj.reviews.count()` | 제품마다 1 |
 | `reviewAvg` | `obj.reviews.aggregate(Avg("rate"))` | 제품마다 1 |
 
-목록 view에는 prefetch가 없었어요. 있었더라도 `order_by().first()`와 `aggregate()`는 미리 가져온 데이터를 쓰지 않고 새 쿼리를 보내요.
+목록 view에는 prefetch가 없었다. 있었더라도 `order_by().first()`와 `aggregate()`는 미리 가져온 데이터를 쓰지 않고 새 쿼리를 보낸다.
 
 **해결**
 
-- `annotate_product_summary(queryset)`: 세 값을 목록 쿼리 안에 **서브쿼리**로 붙여요. 바깥 행의 제품 id(`OuterRef("pk")`)로 이미지, 리뷰 수, 평균을 찾아요.
-- `ProductSummarySerializer`: 붙여 둔 값(`summary_image`, `summary_review_count`, `summary_review_avg`)을 읽기만 해요. 내용이 같던 list/search serializer는 이 하나로 합쳤고, ranking은 이를 상속해 `rankDiff`만 더해요.
-- 평균은 기존과 같이 DB의 `AVG` 결과를 `round(float(...), 2)`해서 소수점 값도 같게 나와요.
+- `annotate_product_summary(queryset)`: 세 값을 목록 쿼리 안에 **서브쿼리**로 붙인다. 바깥 행의 제품 id(`OuterRef("pk")`)로 이미지, 리뷰 수, 평균을 찾는다.
+- `ProductSummarySerializer`: 붙여 둔 값(`summary_image`, `summary_review_count`, `summary_review_avg`)을 읽기만 한다. 내용이 같던 list/search serializer는 이 하나로 합쳤고, ranking은 이를 상속해 `rankDiff`만 더한다.
+- 평균은 기존과 같이 DB의 `AVG` 결과를 `round(float(...), 2)`해서 소수점 값도 같게 나온다.
 
 **JOIN이 아니라 서브쿼리인 이유**
 
-목록 쿼리에는 이미 조회수 합계(`Sum("daily_views__views")`)를 위한 JOIN이 있어요. 여기에 리뷰까지 JOIN하면 행이 "조회수 줄 수 × 리뷰 줄 수"로 곱해져서 조회수 합계와 리뷰 수가 부풀려져요. 서브쿼리는 행마다 값 하나만 돌려주므로 바깥 행 수가 그대로예요. 이 실수는 정답 비교 테스트가 잡아요 (조회수 기록과 리뷰가 여러 개인 제품이 있어요).
+목록 쿼리에는 이미 조회수 합계(`Sum("daily_views__views")`)를 위한 JOIN이 있다. 여기에 리뷰까지 JOIN하면 행이 "조회수 줄 수 × 리뷰 줄 수"로 곱해져서 조회수 합계와 리뷰 수가 부풀려진다. 서브쿼리는 행마다 값 하나만 돌려주므로 바깥 행 수가 그대로다. 이 실수는 정답 비교 테스트가 잡는다 (조회수 기록과 리뷰가 여러 개인 제품이 있다).
 
 **결과**
 
@@ -262,7 +263,7 @@ review/tests/              ← review_rating_stats, random_products용
 
 - 정답 비교 21개 통과 (응답 변화 없음)
 - 쿼리 수 테스트 3개 `@expectedFailure` 제거
-- Swagger 스키마 이름이 `ProductsList`, `ProductSearch`에서 `ProductSummary` 하나로 바뀌었어요 (필드 구성은 같아요)
+- Swagger 스키마 이름이 `ProductsList`, `ProductSearch`에서 `ProductSummary` 하나로 바뀌었다 (필드 구성은 같다)
 
 ### 단위 2: main (2026-12-09)
 
@@ -275,8 +276,8 @@ review/tests/              ← review_rating_stats, random_products용
 
 **해결**
 
-- 제품: `MainSerializer`는 필드와 계산이 `ProductSummarySerializer`와 같아서 지우고, 단위 1의 `annotate_product_summary` + `ProductSummarySerializer`를 그대로 써요. 오늘 조회수 `Sum` JOIN과 함께 쓰지만, 단위 1의 랭킹과 같은 이유로 서브쿼리라 행이 곱해지지 않아요.
-- 소분류: `select_related("middle_category__big_category")`로 중분류와 대분류를 소분류 쿼리에 JOIN해서 함께 가져와요. 소분류 하나에 중분류·대분류는 하나씩이라(정방향 FK) 행이 곱해지지 않아요.
+- 제품: `MainSerializer`는 필드와 계산이 `ProductSummarySerializer`와 같아서 지우고, 단위 1의 `annotate_product_summary` + `ProductSummarySerializer`를 그대로 쓴다. 오늘 조회수 `Sum` JOIN과 함께 쓰지만, 단위 1의 랭킹과 같은 이유로 서브쿼리라 행이 곱해지지 않는다.
+- 소분류: `select_related("middle_category__big_category")`로 중분류와 대분류를 소분류 쿼리에 JOIN해서 함께 가져온다. 소분류 하나에 중분류·대분류는 하나씩이라(정방향 FK) 행이 곱해지지 않는다.
 
 **결과**
 
@@ -287,26 +288,26 @@ review/tests/              ← review_rating_stats, random_products용
 
 - 정답 비교 통과 (응답 변화 없음)
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
-- Swagger 스키마 변화 없음 (main 응답에 serializer 스키마가 선언돼 있지 않았어요)
+- Swagger 스키마 변화 없음 (main 응답에 serializer 스키마가 선언돼 있지 않았다)
 
 ### 단위 3: category (2026-12-09)
 
 **원인**
 
-view에는 이미 `prefetch_related("middle_categories__small_categories")`가 있었지만 serializer가 미리 가져온 데이터를 쓰지 않았어요.
+view에는 이미 `prefetch_related("middle_categories__small_categories")`가 있었지만 serializer가 미리 가져온 데이터를 쓰지 않았다.
 
 | 대상 | 기존 코드 | 쿼리 |
 |---|---|---|
 | 중분류 목록 | `obj.middle_categories.order_by("id")` | 대분류마다 1 |
 | 소분류 이름 | `obj.small_categories.order_by("id").values_list(...)` | 중분류마다 1 |
 
-prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `values_list`, `filter`처럼 쿼리셋을 새로 만들면 DB에 다시 물어봐요. 그래서 prefetch 쿼리 2개가 낭비되고 N+1도 그대로 남아 있었어요.
+prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰인다. `order_by`, `values_list`, `filter`처럼 쿼리셋을 새로 만들면 DB에 다시 물어본다. 그래서 prefetch 쿼리 2개가 낭비되고 N+1도 그대로 남아 있었다.
 
 **해결**
 
-- 정렬을 serializer에서 prefetch 쪽으로 옮겼어요. `Prefetch("middle_categories", queryset=MiddleCategory.objects.order_by("id"))`, 소분류도 같은 방식이에요.
-- serializer는 `.all()`로 미리 가져온 데이터를 읽기만 해요. 소분류 이름은 `values_list` 대신 객체에서 `category`를 꺼내요.
-- 중분류·소분류는 역방향 관계(대분류 하나에 중분류 여러 개)라 JOIN하면 행이 곱해져요. 그래서 `select_related`가 아니라 `prefetch_related`(단계마다 별도 쿼리 1개)를 써요.
+- 정렬을 serializer에서 prefetch 쪽으로 옮겼다. `Prefetch("middle_categories", queryset=MiddleCategory.objects.order_by("id"))`, 소분류도 같은 방식이다.
+- serializer는 `.all()`로 미리 가져온 데이터를 읽기만 한다. 소분류 이름은 `values_list` 대신 객체에서 `category`를 꺼낸다.
+- 중분류·소분류는 역방향 관계(대분류 하나에 중분류 여러 개)라 JOIN하면 행이 곱해진다. 그래서 `select_related`가 아니라 `prefetch_related`(단계마다 별도 쿼리 1개)를 쓴다.
 
 **결과**
 
@@ -323,7 +324,7 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 
 **원인**
 
-별점 분포를 별점(1~5)마다 따로 셌어요. 리뷰 존재 확인과 전체 개수도 각각 쿼리였어요.
+별점 분포를 별점(1~5)마다 따로 셌다. 리뷰 존재 확인과 전체 개수도 각각 쿼리였다.
 
 | 대상 | 기존 코드 | 쿼리 |
 |---|---|---|
@@ -333,10 +334,10 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 
 **해결**
 
-- `aggregate`에 조건부 집계(`Count("id", filter=Q(rate=i))`)를 별점 5개와 전체 개수까지 넣어 쿼리 1개로 계산해요. SQL로는 `COUNT(...) FILTER (WHERE rate = 1)` 같은 열이 한 SELECT에 들어가요.
-- 리뷰 존재 확인은 `exists()` 대신 집계한 전체 개수가 0인지로 판단해요.
-- 평균은 기존처럼 Python에서 `round(합계 / 개수, 1)`로 계산해요. DB의 `Avg`를 쓰면 반올림 방식과 타입이 달라질 수 있어서 응답이 바뀌지 않도록 그대로 뒀어요.
-- `values("rate").annotate(Count)`(GROUP BY)도 쿼리 1개지만, 리뷰가 없는 별점을 0으로 채우는 코드가 따로 필요해요. 조건부 집계는 별점 5개가 항상 결과에 들어와서 기존 반복문을 그대로 쓸 수 있어요.
+- `aggregate`에 조건부 집계(`Count("id", filter=Q(rate=i))`)를 별점 5개와 전체 개수까지 넣어 쿼리 1개로 계산한다. SQL로는 `COUNT(...) FILTER (WHERE rate = 1)` 같은 열이 한 SELECT에 들어간다.
+- 리뷰 존재 확인은 `exists()` 대신 집계한 전체 개수가 0인지로 판단한다.
+- 평균은 기존처럼 Python에서 `round(합계 / 개수, 1)`로 계산한다. DB의 `Avg`를 쓰면 반올림 방식과 타입이 달라질 수 있어서 응답이 바뀌지 않도록 그대로 뒀다.
+- `values("rate").annotate(Count)`(GROUP BY)도 쿼리 1개지만, 리뷰가 없는 별점을 0으로 채우는 코드가 따로 필요하다. 조건부 집계는 별점 5개가 항상 결과에 들어와서 기존 반복문을 그대로 쓸 수 있다.
 
 **결과**
 
@@ -345,15 +346,15 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | before | 8 | 2 | 8 |
 | after | 2 (제품 확인 1 + 집계 1) | 2 | 2 |
 
-- 정답 비교 통과 (응답 변화 없음). 별점 매핑을 뒤집으면 정답 비교 2개가 실패하는 것도 확인했어요.
+- 정답 비교 통과 (응답 변화 없음). 별점 매핑을 뒤집으면 정답 비교 2개가 실패하는 것도 확인했다.
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
-- Swagger 스키마 변화 없음 (view 로직만 바뀌고 `extend_schema`는 그대로예요)
+- Swagger 스키마 변화 없음 (view 로직만 바뀌고 `extend_schema`는 그대로다)
 
 ### 단위 5: random_products (2026-12-10)
 
 **원인**
 
-후보 제품(사용자가 리뷰를 안 쓴 제품)을 전부 객체로 불러온 뒤 Python에서 3개를 뽑았어요. 그런데 대표 이미지는 뽑힌 제품마다 다시 조회했어요.
+후보 제품(사용자가 리뷰를 안 쓴 제품)을 전부 객체로 불러온 뒤 Python에서 3개를 뽑았다. 그런데 대표 이미지는 뽑힌 제품마다 다시 조회했다.
 
 | 대상 | 기존 코드 | 쿼리 |
 |---|---|---|
@@ -362,19 +363,19 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | 후보 전체의 이미지 | `prefetch_related("images")` | 1 |
 | 대표 이미지 | `product.images.first()` | 뽑힌 제품마다 1 (최대 3개) |
 
-- `.first()`는 prefetch한 데이터를 쓰지 않고 새 쿼리를 보내요. 그래서 prefetch는 쿼리 수만 하나 늘리고 쓰이지 않았어요.
-- 3개만 쓰는데 후보 제품 전부와 그 이미지 전부를 메모리에 올렸어요. 운영 DB에서는 쿼리 수보다 이 부분이 더 무거워요.
+- `.first()`는 prefetch한 데이터를 쓰지 않고 새 쿼리를 보낸다. 그래서 prefetch는 쿼리 수만 하나 늘리고 쓰이지 않았다.
+- 3개만 쓰는데 후보 제품 전부와 그 이미지 전부를 메모리에 올렸다. 운영 DB에서는 쿼리 수보다 이 부분이 더 무겁다.
 
 **해결**
 
-- 후보는 `values_list("id")`로 id만 가져와요. 후보 수는 이 목록의 길이로 계산해서 `count()` 쿼리가 없어졌어요.
-- 뽑기는 기존처럼 Python `random.sample`로 해요. 대상이 제품 객체에서 id로 바뀌었을 뿐 후보가 같아서 뽑힐 확률도 같아요.
-- 뽑힌 id만 다시 조회하고, 대표 이미지는 서브쿼리(`ProductImage ... order_by("id").values("url")[:1]`)로 같은 쿼리에 붙여요. 기존 `.first()`는 정렬이 없는 모델에서 pk 순으로 첫 번째를 가져오므로 `order_by("id")`가 같은 결과를 내요. 단위 1의 `annotate_product_summary`와 같은 방식이에요.
-- 응답 순서는 `random.sample`이 뽑은 순서대로 유지해요. `filter(id__in=...)` 결과를 dict로 만든 뒤 뽑은 id 순서로 꺼내요.
-- 같은 블록에 있던 디버깅용 `print("DEBUG: ...")` 2줄을 지웠어요. 응답과 관계없고, 운영 서버 로그에 요청마다 찍히기만 했어요.
+- 후보는 `values_list("id")`로 id만 가져온다. 후보 수는 이 목록의 길이로 계산해서 `count()` 쿼리가 없어졌다.
+- 뽑기는 기존처럼 Python `random.sample`로 한다. 대상이 제품 객체에서 id로 바뀌었을 뿐 후보가 같아서 뽑힐 확률도 같다.
+- 뽑힌 id만 다시 조회하고, 대표 이미지는 서브쿼리(`ProductImage ... order_by("id").values("url")[:1]`)로 같은 쿼리에 붙인다. 기존 `.first()`는 정렬이 없는 모델에서 pk 순으로 첫 번째를 가져오므로 `order_by("id")`가 같은 결과를 낸다. 단위 1의 `annotate_product_summary`와 같은 방식이다.
+- 응답 순서는 `random.sample`이 뽑은 순서대로 유지한다. `filter(id__in=...)` 결과를 dict로 만든 뒤 뽑은 id 순서로 꺼낸다.
+- 같은 블록에 있던 디버깅용 `print("DEBUG: ...")` 2줄을 지웠다. 응답과 관계없고, 운영 서버 로그에 요청마다 찍히기만 했다.
 - 다른 방법을 쓰지 않은 이유:
-  - `order_by("?")[:3]`: DB에서 바로 3개를 뽑아요. 하지만 후보 전체를 무작위로 정렬해야 하고, 뽑는 주체가 Python에서 DB로 바뀌어요.
-  - `.first()` 대신 prefetch한 `images.all()`에서 첫 번째 쓰기: 쿼리 수는 3개로 줄지만 후보 전체와 그 이미지를 불러오는 문제는 그대로예요.
+  - `order_by("?")[:3]`: DB에서 바로 3개를 뽑는다. 하지만 후보 전체를 무작위로 정렬해야 하고, 뽑는 주체가 Python에서 DB로 바뀐다.
+  - `.first()` 대신 prefetch한 `images.all()`에서 첫 번째 쓰기: 쿼리 수는 3개로 줄지만 후보 전체와 그 이미지를 불러오는 문제는 그대로다.
 
 **결과**
 
@@ -383,7 +384,7 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | before | 6 |
 | after | 2 (후보 id 1 + 뽑힌 제품과 대표 이미지 1) |
 
-- 정답 비교 통과 (응답 변화 없음). 대표 이미지 정렬을 `-id`로 뒤집으면 정답 비교가 실패하는 것도 확인했어요. 이미지가 2장인 제품 1010이 있어서 걸러져요.
+- 정답 비교 통과 (응답 변화 없음). 대표 이미지 정렬을 `-id`로 뒤집으면 정답 비교가 실패하는 것도 확인했다. 이미지가 2장인 제품 1010이 있어서 걸러진다.
 - 쿼리 수 테스트 1개 `@expectedFailure` 제거
 - Swagger 스키마 변화 없음
 
@@ -391,7 +392,7 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 
 **원인**
 
-쿼리 로그로 확인한 19개(데이터 많은 제품, 비로그인)의 구성이에요.
+쿼리 로그로 확인한 19개(데이터 많은 제품, 비로그인)의 구성이다.
 
 | 대상 | 기존 코드 | 쿼리 |
 |---|---|---|
@@ -409,22 +410,22 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | 기타원료 목록 | `product_other_ingredients` (prefetch 없음) | 1 |
 | **기타원료 이름** | `other_ingredient.name` | **원료마다 1** |
 
-- N+1은 랭킹(소분류마다)과 기타원료 이름(원료마다) 두 곳이에요.
-- 리뷰는 개수를 세려고 전체를 불러왔고, 평균은 `aggregate`가 prefetch를 쓰지 않아 따로 한 번 더 조회했어요. 리뷰가 많은 제품일수록 메모리 비용이 커요.
+- N+1은 랭킹(소분류마다)과 기타원료 이름(원료마다) 두 곳이다.
+- 리뷰는 개수를 세려고 전체를 불러왔고, 평균은 `aggregate`가 prefetch를 쓰지 않아 따로 한 번 더 조회했다. 리뷰가 많은 제품일수록 메모리 비용이 크다.
 
 **해결**
 
-- **랭킹: 윈도우 함수로 소분류 전체를 쿼리 1개에.** `ProductDailyView`에서 제품이 속한 소분류들(`category_id__in`)과 기간으로 거른 뒤 (소분류, 제품)별로 조회수를 합쳐요. `ROW_NUMBER() OVER (PARTITION BY 소분류 ORDER BY 합계 DESC, 제품 id)`로 소분류마다 순위를 매기고 50위까지만 가져와요(`filter(rank__lte=50)`, Django가 바깥 쿼리의 WHERE로 만들어요). 그중 이 제품의 행만 골라 순위로 써요.
-  - 기존과 같은 정렬(`-totalViews`, `id`)과 같은 50위 제한이라 순위가 같아요. 50위 안에 없으면 기존처럼 `None`이에요.
-  - 집계(`Sum`)와 윈도우 함수를 한 `annotate`에 넣으면 윈도우 함수가 GROUP BY에 들어가 PostgreSQL이 거부해요. 그래서 `annotate`를 둘로 나눴어요.
-  - 바깥 쿼리에서 제품 id로 거르지 않은 이유: 윈도우 함수가 아닌 조건은 Django가 안쪽 WHERE에 넣어요. 그러면 순위를 매기기 전에 다른 제품이 빠져 모든 순위가 1이 돼요. 그래서 50위까지 받아 Python에서 골라요. 기존 코드도 소분류마다 50개를 받았어요.
-- **기타원료: `Prefetch` + `select_related`.** `ProductOtherIngredient`를 원료와 JOIN해서 쿼리 1개로 가져와요. 개수(`count()`)도 prefetch한 데이터로 계산해서 COUNT 쿼리가 없어졌어요.
-- **성분: `Prefetch` + `select_related("ingredient__guide")`.** 3개였던 prefetch 쿼리가 JOIN 1개가 돼요. 가이드는 역방향 OneToOne이라 없으면 `getattr(..., "guide", None)`이 기존처럼 None을 돌려줘요.
-- **리뷰 개수·평균: 제품 조회에 `annotate`.** `Count("reviews")`, `Avg("reviews__rate")`를 제품 쿼리에 붙이고 리뷰 prefetch는 뺐어요. 제품 1개만 조회하고 JOIN하는 다대일 관계가 리뷰 하나뿐이라 개수가 부풀지 않아요. 그래서 단위 1처럼 서브쿼리를 쓰지 않고 JOIN + GROUP BY로 충분해요. 반올림(`round(float(...), 2)`)은 그대로예요.
+- **랭킹: 윈도우 함수로 소분류 전체를 쿼리 1개에.** `ProductDailyView`에서 제품이 속한 소분류들(`category_id__in`)과 기간으로 거른 뒤 (소분류, 제품)별로 조회수를 합친다. `ROW_NUMBER() OVER (PARTITION BY 소분류 ORDER BY 합계 DESC, 제품 id)`로 소분류마다 순위를 매기고 50위까지만 가져온다(`filter(rank__lte=50)`, Django가 바깥 쿼리의 WHERE로 만든다). 그중 이 제품의 행만 골라 순위로 쓴다.
+  - 기존과 같은 정렬(`-totalViews`, `id`)과 같은 50위 제한이라 순위가 같다. 50위 안에 없으면 기존처럼 `None`이다.
+  - 집계(`Sum`)와 윈도우 함수를 한 `annotate`에 넣으면 윈도우 함수가 GROUP BY에 들어가 PostgreSQL이 거부한다. 그래서 `annotate`를 둘로 나눴다.
+  - 바깥 쿼리에서 제품 id로 거르지 않은 이유: 윈도우 함수가 아닌 조건은 Django가 안쪽 WHERE에 넣는다. 그러면 순위를 매기기 전에 다른 제품이 빠져 모든 순위가 1이 된다. 그래서 50위까지 받아 Python에서 고른다. 기존 코드도 소분류마다 50개를 받았다.
+- **기타원료: `Prefetch` + `select_related`.** `ProductOtherIngredient`를 원료와 JOIN해서 쿼리 1개로 가져온다. 개수(`count()`)도 prefetch한 데이터로 계산해서 COUNT 쿼리가 없어졌다.
+- **성분: `Prefetch` + `select_related("ingredient__guide")`.** 3개였던 prefetch 쿼리가 JOIN 1개가 된다. 가이드는 역방향 OneToOne이라 없으면 `getattr(..., "guide", None)`이 기존처럼 None을 돌려준다.
+- **리뷰 개수·평균: 제품 조회에 `annotate`.** `Count("reviews")`, `Avg("reviews__rate")`를 제품 쿼리에 붙이고 리뷰 prefetch는 뺐다. 제품 1개만 조회하고 JOIN하는 다대일 관계가 리뷰 하나뿐이라 개수가 부풀지 않는다. 그래서 단위 1처럼 서브쿼리를 쓰지 않고 JOIN + GROUP BY로 충분하다. 반올림(`round(float(...), 2)`)은 그대로다.
 - 그대로 둔 것:
-  - `record_view` 3~5개: 조회수 증가는 부작용이라 유지해요(1장 원칙).
-  - 소분류 + 아이콘, 랭킹용 소분류 목록 2개: 하나로 합칠 수 있지만, 랭킹용 목록에는 정렬이 없어서 합치면 `ranking` 순서가 바뀔 수 있어요. 쿼리 1개를 줄이려고 응답 순서 위험을 지지 않았어요.
-  - 이미지, 리뷰 이미지 각 1개, 로그인 시 내 리뷰 여부 1개: 반복이 아니에요.
+  - `record_view` 3~5개: 조회수 증가는 부작용이라 유지한다(1장 원칙).
+  - 소분류 + 아이콘, 랭킹용 소분류 목록 2개: 하나로 합칠 수 있지만, 랭킹용 목록에는 정렬이 없어서 합치면 `ranking` 순서가 바뀔 수 있다. 쿼리 1개를 줄이려고 응답 순서 위험을 지지 않았다.
+  - 이미지, 리뷰 이미지 각 1개, 로그인 시 내 리뷰 여부 1개: 반복이 아니다.
 
 **결과**
 
@@ -433,9 +434,9 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | before | 19 | 17 |
 | after | 11 | 14 |
 
-- 소분류가 1개 → 3개로 늘어도 쿼리 수가 같아요 (쿼리 수 테스트 통과).
+- 소분류가 1개 → 3개로 늘어도 쿼리 수가 같다 (쿼리 수 테스트 통과).
 - 정답 비교 통과 (응답 변화 없음), 조회수 증가·daily_view 생성 테스트 통과.
-- 정답 데이터의 랭킹은 모두 1위라 순위 계산이 틀려도 걸러지지 않을 수 있어요. 그래서 임시 테스트로 기존 반복문과 새 쿼리의 결과를 직접 비교했어요. 제품 400개, 소분류 3개, 무작위 조회수(동점 포함, 오늘·30일 이전 포함, 같은 소분류 중복 연결 포함)에서 모든 제품의 결과가 같았어요. 순위 1~50위와 조회수는 있지만 50위 밖이라 `None`인 287건을 확인했어요. 임시 테스트는 커밋하지 않았어요.
+- 정답 데이터의 랭킹은 모두 1위라 순위 계산이 틀려도 걸러지지 않을 수 있다. 그래서 임시 테스트로 기존 반복문과 새 쿼리의 결과를 직접 비교했다. 제품 400개, 소분류 3개, 무작위 조회수(동점 포함, 오늘·30일 이전 포함, 같은 소분류 중복 연결 포함)에서 모든 제품의 결과가 같았다. 순위 1~50위와 조회수는 있지만 50위 밖이라 `None`인 287건을 확인했다. 임시 테스트는 커밋하지 않았다.
 - 쿼리 수 테스트 2개 `@expectedFailure` 제거 → 남은 `@expectedFailure` 없음
 - Swagger 스키마 변화 없음
 
@@ -443,11 +444,11 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 
 **왜 필요한가**
 
-지금까지의 쿼리 수 테스트는 "데이터가 늘어도 같은지"와 "before보다 적은지"만 확인해요. 그래서 반복이 아닌 쿼리가 몇 개 늘어나는 건 막지 못해요. 실제로 상세 API에서 기타원료 prefetch를 빼 봤더니 쿼리가 11개에서 14개로 늘었는데, 기존 테스트는 모두 통과했어요(19보다 적고, 소분류가 늘어도 같아서).
+지금까지의 쿼리 수 테스트는 "데이터가 늘어도 같은지"와 "before보다 적은지"만 확인한다. 그래서 반복이 아닌 쿼리가 몇 개 늘어나는 건 막지 못한다. 실제로 상세 API에서 기타원료 prefetch를 빼 봤더니 쿼리가 11개에서 14개로 늘었는데, 기존 테스트는 모두 통과했다(19보다 적고, 소분류가 늘어도 같아서).
 
 **방법**
 
-`QueryCountExactTests`(`products/tests/test_query_counts.py`)에서 정답 비교와 같은 요청을 보내고 `assertNumQueries`로 정확한 수를 확인해요. 다르면 실패하면서 실제로 나간 SQL 목록을 보여줘요. 쿼리를 줄였다면 숫자를 낮추고, 늘려야 한다면 이유를 이 문서에 남긴 뒤 숫자를 올려요.
+`QueryCountExactTests`(`products/tests/test_query_counts.py`)에서 정답 비교와 같은 요청을 보내고 `assertNumQueries`로 정확한 수를 확인한다. 다르면 실패하면서 실제로 나간 SQL 목록을 보여준다. 쿼리를 줄였다면 숫자를 낮추고, 늘려야 한다면 이유를 이 문서에 남긴 뒤 숫자를 올린다.
 
 | 엔드포인트 | 확인하는 요청 | 쿼리 수 |
 |---|---|---:|
@@ -462,21 +463,21 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰여요. `order_by`, `value
 | rating_stats | 리뷰 많은 제품, 리뷰 없는 제품, 반올림 제품 | 2 |
 | random_products | 로그인 사용자 | 2 |
 
-- 같은 요청을 두 번 보내도 쿼리 수가 같은 걸 확인했어요. 오늘 첫 조회만 두 번째부터 11개가 돼요. Django `TestCase`가 테스트 메서드마다 DB를 되돌리므로 테스트에서는 항상 14개예요.
-- 기타원료 prefetch를 빼면 detail 테스트 3개가 실패하는 걸 확인했어요.
-- 기존 쿼리 수 테스트(늘어나지 않는지, before보다 적은지)는 그대로 둬요. 실패했을 때 어떤 종류의 문제인지(N+1이 다시 생겼는지, 고정 쿼리가 늘었는지) 구분하는 데 도움이 돼요.
+- 같은 요청을 두 번 보내도 쿼리 수가 같은 걸 확인했다. 오늘 첫 조회만 두 번째부터 11개가 된다. Django `TestCase`가 테스트 메서드마다 DB를 되돌리므로 테스트에서는 항상 14개다.
+- 기타원료 prefetch를 빼면 detail 테스트 3개가 실패하는 걸 확인했다.
+- 기존 쿼리 수 테스트(늘어나지 않는지, before보다 적은지)는 그대로 둔다. 실패했을 때 어떤 종류의 문제인지(N+1이 다시 생겼는지, 고정 쿼리가 늘었는지) 구분하는 데 도움이 된다.
 
 ## 10. 범위 밖 후속 과제
 
-이번 리팩토링(#294)을 하다가 발견했지만 쿼리 수와 관계없어서 따로 다룰 일이에요.
+이번 리팩토링(#294)을 하다가 발견했지만 쿼리 수와 관계없어서 따로 다룰 일이다.
 
-- **응답 생성 방식 통일 (review 앱)**: 응답을 만드는 방식이 API마다 섞여 있어요. 리뷰 작성·수정, 이미지 업로드·삭제, 신고, 차단 6곳은 응답 dict를 ResponseSerializer에 통과시켜요. 별점 통계 등 나머지는 dict를 바로 `Response(...)`로 반환해요. 이쪽도 ResponseSerializer가 정의되어 있지만 Swagger 문서용으로만 쓰여요.
-  - 기준을 정해 통일하고, 정한 기준은 CLAUDE.md 코드 작성 규칙에 남겨요.
+- **응답 생성 방식 통일 (review 앱)**: 응답을 만드는 방식이 API마다 섞여 있다. 리뷰 작성·수정, 이미지 업로드·삭제, 신고, 차단 6곳은 응답 dict를 ResponseSerializer에 통과시킨다. 별점 통계 등 나머지는 dict를 바로 `Response(...)`로 반환한다. 이쪽도 ResponseSerializer가 정의되어 있지만 Swagger 문서용으로만 쓰인다.
+  - 기준을 정해 통일하고, 정한 기준은 CLAUDE.md 코드 작성 규칙에 남긴다.
     - 모든 응답을 serializer로 만들기
     - 모델은 serializer, 계산값은 dict로 만들기
-  - serializer를 거치게 하면 타입이나 키 순서가 바뀔 수 있어요. 정답 비교 테스트로 응답이 바뀌지 않았는지 확인하면서 진행해요.
-- **오류 로그를 logger로 교체 (review 앱)**: `BlockUserReviewsView`는 예외가 나면 `print`로 오류 메시지와 traceback을 출력해요. 표준 출력이라 로그 레벨로 거를 수 없고, 운영에서는 Sentry에도 전달되지 않아요. `logging.getLogger(__name__)`의 `logger.exception(...)`으로 바꿔요. 다른 앱에 남은 `print`도 같은 기준으로 정리해요.
-- **CI에서 테스트 자동 실행**: 지금은 CI(`.github/workflows`)도 git hook도 없어서, 누군가 직접 `python manage.py test`를 실행할 때만 테스트가 돌아요. 그래서 정답 비교·쿼리 수 테스트가 있어도 회귀를 놓칠 수 있어요. GitHub Actions에서 PR·push마다 전체 테스트를 실행해요.
-  - PostgreSQL 서비스 컨테이너를 띄워요. 호스트가 `localhost`라서 테스트의 로컬 DB 확인(`products/tests/support.py`)을 그대로 통과해요.
-  - 필수 환경변수(DB, AWS 등)는 테스트용 가짜 값으로 채워요. 실제 키는 넣지 않아요.
-  - 실패하면 PR에서 머지하지 못하도록 브랜치 보호 규칙에 연결하는 것도 함께 검토해요.
+  - serializer를 거치게 하면 타입이나 키 순서가 바뀔 수 있다. 정답 비교 테스트로 응답이 바뀌지 않았는지 확인하면서 진행한다.
+- **오류 로그를 logger로 교체 (review 앱)**: `BlockUserReviewsView`는 예외가 나면 `print`로 오류 메시지와 traceback을 출력한다. 표준 출력이라 로그 레벨로 거를 수 없고, 운영에서는 Sentry에도 전달되지 않는다. `logging.getLogger(__name__)`의 `logger.exception(...)`으로 바꾼다. 다른 앱에 남은 `print`도 같은 기준으로 정리한다.
+- **CI에서 테스트 자동 실행**: 지금은 CI(`.github/workflows`)도 git hook도 없어서, 누군가 직접 `python manage.py test`를 실행할 때만 테스트가 돈다. 그래서 정답 비교·쿼리 수 테스트가 있어도 회귀를 놓칠 수 있다. GitHub Actions에서 PR·push마다 전체 테스트를 실행한다.
+  - PostgreSQL 서비스 컨테이너를 띄운다. 호스트가 `localhost`라서 테스트의 로컬 DB 확인(`products/tests/support.py`)을 그대로 통과한다.
+  - 필수 환경변수(DB, AWS 등)는 테스트용 가짜 값으로 채운다. 실제 키는 넣지 않는다.
+  - 실패하면 PR에서 머지하지 못하도록 브랜치 보호 규칙에 연결하는 것도 함께 검토한다.
