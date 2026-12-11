@@ -104,7 +104,7 @@ ingredient_guide_list, banner_list, ingredient_guide_detail, product_ranking_cat
 | product_main | 61 | 소분류마다 중분류 조회 ×14, 대분류 조회 ×14 / 제품마다 대표 이미지 조회 ×10 |
 | product_list · product_search · product_ranking | 32 | 제품마다 대표 이미지 ×10, 리뷰 COUNT ×10, 리뷰 AVG ×10 (세 엔드포인트가 같은 패턴) |
 | product_category | 12 | 중분류마다 소분류 조회 ×6 / 대분류마다 중분류 조회 ×3 |
-| review_rating_stats | 8 | 별점(1~5)마다 COUNT ×5 |
+| review_rating_stats | 8 | 별점(1\~5)마다 COUNT ×5 |
 | random_products | 7 | 제품마다 대표 이미지 ×3 |
 
 N+1은 아니지만 쿼리가 많은 엔드포인트:
@@ -150,7 +150,7 @@ N+1은 아니지만 쿼리가 많은 엔드포인트:
 
 | 항목 | before | after |
 |---|---|---|
-| 측정 커밋 | `273ce4e` (앱 코드는 `3887029`와 같음. 측정 스크립트만 추가된 커밋) | `2329632` (단위 1~6 + 쿼리 수 고정 테스트) |
+| 측정 커밋 | `273ce4e` (앱 코드는 `3887029`와 같음. 측정 스크립트만 추가된 커밋) | `2329632` (단위 1\~6 + 쿼리 수 고정 테스트) |
 | 측정 일시 | 2026-12-11 14:30 KST | 2026-12-11 14:32 KST (before 직후 연달아) |
 | label | `before_1211` | `after_1211` |
 | 네트워크 | 집 Wi-Fi | 집 Wi-Fi |
@@ -186,6 +186,44 @@ N+1은 아니지만 쿼리가 많은 엔드포인트:
 - **건드리지 않은 7개 엔드포인트:** 쿼리 수가 같고 응답시간 차이도 ±5% 안이다. 두 측정의 환경이 같았다는 근거로 볼 수 있다.
 - **p95도 함께 줄었다.** 예를 들어 product_list의 p95는 595.0ms에서 75.7ms가 됐다. 쿼리 왕복이 많을수록 네트워크가 흔들릴 때 영향을 받는 횟수도 많아서, before는 응답시간 편차가 컸다.
 
+### 차트 (리팩토링한 8개 엔드포인트)
+
+회색 막대가 before, 파란 막대가 after다. 두 막대는 같은 자리에 겹쳐 그려지므로, 회색이 보이는 길이만큼 줄어든 것이다.
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#B0B0B0, #2563EB"
+---
+xychart-beta horizontal
+    title "쿼리 수 (회색 before, 파랑 after)"
+    x-axis [product_main, product_list, product_search, product_ranking, product_detail, product_category, random_products, review_rating_stats]
+    y-axis "쿼리 수" 0 --> 70
+    bar [61, 32, 32, 32, 19, 12, 7, 8]
+    bar [3, 2, 2, 2, 14, 3, 3, 2]
+```
+
+```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#B0B0B0, #2563EB"
+---
+xychart-beta horizontal
+    title "avg 응답시간 ms (회색 before, 파랑 after)"
+    x-axis [product_main, product_list, product_search, product_ranking, product_detail, product_category, random_products, review_rating_stats]
+    y-axis "ms" 0 --> 700
+    bar [672.4, 410.9, 392.4, 378.6, 216.9, 163.9, 122.3, 93.1]
+    bar [76.0, 72.3, 71.1, 43.8, 168.6, 46.8, 45.2, 34.6]
+```
+
+- 두 차트의 모양이 거의 같다. 3장에서 본 것처럼 응답시간 대부분이 쿼리 왕복이라서, 쿼리 수가 줄어든 만큼 응답시간도 줄었다.
+- 예외는 product_detail이다. N+1이 아니라 서로 다른 집계 쿼리를 합친 것이라 줄어든 폭(19→14)이 작고, 응답시간도 22%만 줄었다.
+- product_detail을 빼면 after 막대가 모두 비슷한 길이(쿼리 2\~3개, 35\~76ms)로 모인다. 데이터 양과 상관없이 쿼리 수가 고정됐다는 뜻이다 (`test_query_counts.py`).
+
 ### 테스트의 쿼리 수와 다른 이유
 
 `test_query_counts.py`에 고정한 값과 benchmark의 쿼리 수는 측정 방식 때문에 다음처럼 다르다. before에도 똑같이 차이가 났다.
@@ -211,7 +249,7 @@ before의 product_list 기준으로 쿼리 1개당 약 11.4ms가 걸렸다 (364.
 
 ## 7. 운영 환경 비교 (배포 전 기준값)
 
-1~6장은 로컬 Mac에서 운영 DB로 측정한 값이다. 실제 사용자가 겪는 응답시간은 운영 서버(Cloud Run 서울)에서 Sentry가 기록한 값으로 확인한다.
+1\~6장은 로컬 Mac에서 운영 DB로 측정한 값이다. 실제 사용자가 겪는 응답시간은 운영 서버(Cloud Run 서울)에서 Sentry가 기록한 값으로 확인한다.
 배포 전 기준값을 여기에 남기고, 배포 후 같은 조건으로 다시 조회해 비교한다. 용어는 [8장](#8-용어와-표-읽는-법)에 정리했다.
 
 ### 조회 조건
@@ -238,7 +276,7 @@ before의 product_list 기준으로 쿼리 1개당 약 11.4ms가 걸렸다 (364.
 | /products/ranking/ | 322.1ms | 1.87s | 150 | 15 | 32 | 약 10.1ms |
 | /products/list/ | 253.8ms | 836.2ms | 870 | 87 | 32 | 약 7.9ms |
 | /products/search/ | 242.5ms | 297.8ms | 90 | 9 | 32 | 약 7.6ms |
-| /products/{id}/ | 207.7ms | 1.86s | 850 | 85 | 16~19 | 약 11~13ms |
+| /products/{id}/ | 207.7ms | 1.86s | 850 | 85 | 16\~19 | 약 11\~13ms |
 | /products/category/ | 132.3ms | 145.2ms | 70 | 7 | 12 | 약 11.0ms |
 | /review/product/{product_id}/rating/ | 65.6ms | 1.67s | 390 | 39 | 8 | 약 8.2ms |
 | /review/random-products/ | – | – | 0 | 0 | 7 | – |
@@ -257,9 +295,9 @@ before의 product_list 기준으로 쿼리 1개당 약 11.4ms가 걸렸다 (364.
 
 ### 기준값 해석
 
-- **운영에서도 쿼리 1개당 7~13ms가 든다.** 로컬(11~14ms)보다 조금 짧을 뿐 크게 다르지 않다. 운영 서버와 DB가 같은 서울 리전이어도 쿼리마다 왕복 비용이 든다는 뜻이다. 그래서 쿼리 수를 줄인 효과가 운영에서도 크게 나타날 것으로 예상한다.
-- **p95는 비교에 쓰지 않는다.** ranking, detail, rating, reviews의 p95가 1.6~1.9초로 p50의 수 배에서 수십 배다. 쿼리 수와 관계없는 대조군(reviews)에서도 같은 현상이 보여서, 콜드 스타트 같은 서버 쪽 요인으로 본다. 기록된 요청 수가 적으면 이런 요청 한두 건이 p95를 크게 바꾼다.
-- **기록된 요청 수가 적은 엔드포인트는 방향만 본다.** main, search, category는 14일 동안 7~10건이다. p50이 줄었는지만 확인하고, 개선 폭의 근거는 로컬 benchmark로 든다.
+- **운영에서도 쿼리 1개당 7\~13ms가 든다.** 로컬(11\~14ms)보다 조금 짧을 뿐 크게 다르지 않다. 운영 서버와 DB가 같은 서울 리전이어도 쿼리마다 왕복 비용이 든다는 뜻이다. 그래서 쿼리 수를 줄인 효과가 운영에서도 크게 나타날 것으로 예상한다.
+- **p95는 비교에 쓰지 않는다.** ranking, detail, rating, reviews의 p95가 1.6\~1.9초로 p50의 수 배에서 수십 배다. 쿼리 수와 관계없는 대조군(reviews)에서도 같은 현상이 보여서, 콜드 스타트 같은 서버 쪽 요인으로 본다. 기록된 요청 수가 적으면 이런 요청 한두 건이 p95를 크게 바꾼다.
+- **기록된 요청 수가 적은 엔드포인트는 방향만 본다.** main, search, category는 14일 동안 7\~10건이다. p50이 줄었는지만 확인하고, 개선 폭의 근거는 로컬 benchmark로 든다.
 
 ### 배포 전 트레이스 (/products/main/)
 
@@ -279,7 +317,7 @@ p50(442.1ms)에 가까운 요청 하나의 waterfall이다. 트레이스 ID `5e4
 | 6 | `ingredient_guides` | 1 | 랜덤 추천 가이드 |
 
 - 쿼리 61개로, 3장의 before 쿼리 구성과 같다. after에서는 2·4·6의 3개만 남는다.
-- 반복되는 쿼리 하나는 약 5~7ms로 가볍다. 쿼리가 앞 쿼리가 끝난 뒤에야 시작되므로 waterfall이 계단 모양이 되고, 전체 시간은 그 합만큼 늘어난다.
+- 반복되는 쿼리 하나는 약 5\~7ms로 가볍다. 쿼리가 앞 쿼리가 끝난 뒤에야 시작되므로 waterfall이 계단 모양이 되고, 전체 시간은 그 합만큼 늘어난다.
 - Sentry가 이 엔드포인트에서 N+1 Query 이슈 2개를 이미 감지하고 있었다. 배포 후 두 이슈의 발생이 멈추는지 확인한다.
 
 | Sentry 이슈 | 반복되는 쿼리 | 해결한 작업 단위 |
@@ -294,10 +332,10 @@ p50(442.1ms)에 가까운 요청 하나의 waterfall이다. 트레이스 ID `5e4
 | 엔드포인트 | 배포 전 p50 | after 쿼리 수 | 예상 p50 |
 |---|---:|---:|---|
 | /products/main/ | 442.1ms | 3 | 50ms 안팎 |
-| /products/list/, search, ranking | 242~322ms | 2 | 30~50ms |
+| /products/list/, search, ranking | 242\~322ms | 2 | 30\~50ms |
 | /products/category/ | 132.3ms | 3 | 40ms 안팎 |
 | /review/product/{product_id}/rating/ | 65.6ms | 2 | 30ms 안팎 |
-| /products/{id}/ | 207.7ms | 11~14 | 150ms 안팎 |
+| /products/{id}/ | 207.7ms | 11\~14 | 150ms 안팎 |
 
 ### 배포 후 할 일
 
@@ -317,7 +355,7 @@ p50(442.1ms)에 가까운 요청 하나의 waterfall이다. 트레이스 ID `5e4
 | p95 | 빠른 순으로 줄 세웠을 때 95% 지점의 시간. "100명 중 가장 느린 5명 직전"이 겪는 시간이라, 느린 경우가 얼마나 느린지를 보여준다 | p95 800ms → 요청 95%는 800ms 안에 끝남 |
 | 쿼리 수 | 요청 1번에 DB로 보낸 SQL 개수. 이번 작업의 1차 지표 | product_main before 61 → after 3 |
 | 쿼리 시간 | 요청 1번 동안 SQL 실행과 DB 왕복에 쓴 시간의 합 | 3장 before 표의 "쿼리 시간" 열 |
-| 왕복 (round trip) | 서버가 DB에 SQL을 보내고 결과를 받기까지 오가는 시간. SQL이 가벼워도 쿼리마다 매번 든다 | 이번 측정에서는 쿼리 1개당 약 7~14ms |
+| 왕복 (round trip) | 서버가 DB에 SQL을 보내고 결과를 받기까지 오가는 시간. SQL이 가벼워도 쿼리마다 매번 든다 | 이번 측정에서는 쿼리 1개당 약 7\~14ms |
 
 **p50과 p95를 함께 보는 이유:** p50은 보통의 경우, p95는 느린 경우를 보여준다. p50은 그대로인데 p95만 크면 "대부분은 빠르지만 가끔 아주 느린 요청이 있다"는 뜻이다.
 

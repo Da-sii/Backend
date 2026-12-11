@@ -7,7 +7,7 @@
 | 문서 | 내용 |
 |---|---|
 | [PLAN.md](PLAN.md) | 배경, 범위, **검증 기준**, 테스트 데이터와 실행 방법, 작업 단위, 진행 상태, 결정 사항. **먼저 읽을 것** |
-| [BENCHMARK.md](BENCHMARK.md) | 측정 조건, before 결과, 응답시간 해석, 측정 스크립트 검증, after 측정 시 주의할 점, before/after 비교 결과, 운영 환경 배포 전 기준값, 용어와 표 읽는 법 |
+| [BENCHMARK.md](BENCHMARK.md) | 측정 조건, before 결과, 응답시간 해석, 측정 스크립트 검증, after 측정 시 주의할 점, before/after 비교 결과와 차트, 운영 환경 배포 전 기준값, 용어와 표 읽는 법 |
 
 ## 현재 상태
 
