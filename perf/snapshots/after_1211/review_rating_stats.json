@@ -1,0 +1,13 @@
+{
+  "average_rating": 4.0,
+  "product_id": 203,
+  "rating_distribution": {
+    "1": 0,
+    "2": 0,
+    "3": 1,
+    "4": 2,
+    "5": 1
+  },
+  "success": true,
+  "total_reviews": 4
+}

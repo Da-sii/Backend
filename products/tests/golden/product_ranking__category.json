@@ -1,0 +1,37 @@
+{
+  "body": {
+    "count": 3,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "company": "가나제약",
+        "id": 1001,
+        "image": "https://cdn.test/products/1101.jpg",
+        "name": "다이어트 컷 프로",
+        "rankDiff": 0,
+        "reviewAvg": 4.0,
+        "reviewCount": 3
+      },
+      {
+        "company": "자차제약",
+        "id": 1006,
+        "image": "https://cdn.test/products/1106.jpg",
+        "name": "체지방 신상품",
+        "rankDiff": null,
+        "reviewAvg": 5.0,
+        "reviewCount": 1
+      },
+      {
+        "company": "마바헬스",
+        "id": 1011,
+        "image": "https://cdn.test/products/1109.jpg",
+        "name": "체지방 라이트",
+        "rankDiff": -1,
+        "reviewAvg": 4.0,
+        "reviewCount": 1
+      }
+    ]
+  },
+  "status": 200
+}

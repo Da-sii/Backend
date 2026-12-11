@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "company": "프로뉴트리션",
+      "id": 193,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/4348bad7d7564c92a33d623bc0a47c95.png",
+      "name": "프로뉴트리션 듀얼플랜 다이어트 유산균"
+    },
+    {
+      "company": "탄탄",
+      "id": 146,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5d39421f3f7a40ad85ea3174af00cdf9.png",
+      "name": "탄탄 슬리밍 트리플 부스터 샷"
+    },
+    {
+      "company": "헤밀레",
+      "id": 162,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/293e59f0051b45e28801fba2bb42bfb1.png",
+      "name": "헤밀레 김소형원방 혈당+다이어트 공비단"
+    }
+  ],
+  "success": true
+}

@@ -2,12 +2,13 @@ import json
 from typing import List, Dict, Any
 from datetime import timedelta
 from django.utils import timezone
-from django.db.models import Sum, Avg
+from django.db.models import Sum, Avg, Count, F, OuterRef, Subquery, IntegerField, FloatField, Window
+from django.db.models.functions import Coalesce, RowNumber
 from django.db import transaction
 from rest_framework import serializers
 
 from products.models import Product, ProductImage, Ingredient, ProductIngredient, OtherIngredient, \
-    ProductOtherIngredient, ProductRequest, IngredientGuide
+    ProductOtherIngredient, ProductRequest, IngredientGuide, ProductDailyView
 from products.utils import upload_images_to_s3
 
 
@@ -175,11 +176,10 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         return [{'url': img.url} for img in review_images]
 
     def get_reviewCount(self, obj):
-        return obj.reviews.count()
+        return obj.review_count
 
     def get_reviewAvg(self, obj):
-        agg = obj.reviews.aggregate(avg=Avg("rate"))
-        value = agg.get("avg")
+        value = obj.review_avg
         return round(float(value), 2) if value is not None else None
 
     def get_hashtags(self, obj: Product) -> list[str]:
@@ -222,27 +222,38 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             )
         )
 
-        results = []
-        for category_id, big_name, small_name in category_pairs:
-            ranked_ids = list(
-                Product.objects.filter(
-                    category_products__category_id=category_id,
-                    daily_views__date__gte=start_date,
-                    daily_views__date__lt=today,  # 오늘 제외하여 00시 기준 고정
+        rank_by_category = {}
+        if category_pairs:
+            for row in (
+                ProductDailyView.objects.filter(
+                    product__category_products__category_id__in=[
+                        category_id for category_id, _, _ in category_pairs
+                    ],
+                    date__gte=start_date,
+                    date__lt=today,  # 오늘 제외하여 00시 기준 고정
                 )
-                .annotate(totalViews=Sum("daily_views__views"))
-                .order_by("-totalViews", "id")
-                .values_list("id", flat=True)[:50]
-            )
+                .values("product_id", category_id=F("product__category_products__category_id"))
+                .annotate(totalViews=Sum("views"))
+                .annotate(
+                    rank=Window(
+                        RowNumber(),
+                        partition_by=F("category_id"),
+                        order_by=[F("totalViews").desc(), F("product_id").asc()],
+                    ),
+                )
+                .filter(rank__lte=50)
+            ):
+                if row["product_id"] == obj.id:
+                    rank_by_category[row["category_id"]] = row["rank"]
 
-            try:
-                rank = ranked_ids.index(obj.id) + 1
-            except ValueError:
-                rank = None  # 50위 밖
-
-            results.append({"bigCategory": big_name, "smallCategory": small_name, "monthlyRank": rank})
-
-        return results
+        return [
+            {
+                "bigCategory": big_name,
+                "smallCategory": small_name,
+                "monthlyRank": rank_by_category.get(category_id),  # 50위 밖이면 None
+            }
+            for category_id, big_name, small_name in category_pairs
+        ]
 
     def get_isMyReview(self, obj):
         # 로그인한 사용자가 해당 제품에 리뷰를 작성했는지 확인
@@ -251,19 +262,55 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             return obj.reviews.filter(user=request.user).exists()
         return False
 
-class ProductRankingSerializer(serializers.ModelSerializer):
+def annotate_product_summary(queryset):
+    from review.models import Review
+
+    reviews = Review.objects.filter(product=OuterRef("pk")).order_by().values("product")
+    return queryset.annotate(
+        summary_image=Subquery(
+            ProductImage.objects.filter(product=OuterRef("pk"))
+            .order_by("id")
+            .values("url")[:1]
+        ),
+        summary_review_count=Coalesce(
+            Subquery(
+                reviews.annotate(c=Count("id")).values("c"),
+                output_field=IntegerField(),
+            ),
+            0,
+        ),
+        summary_review_avg=Subquery(
+            reviews.annotate(a=Avg("rate")).values("a"),
+            output_field=FloatField(),
+        ),
+    )
+
+
+class ProductSummarySerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
-    rankDiff = serializers.SerializerMethodField()
     reviewCount = serializers.SerializerMethodField()
     reviewAvg = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
-        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg", "rankDiff")
+        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg")
 
     def get_image(self, obj):
-        first_image = obj.images.order_by("id").first()
-        return first_image.url if first_image else None
+        return obj.summary_image
+
+    def get_reviewCount(self, obj):
+        return obj.summary_review_count
+
+    def get_reviewAvg(self, obj):
+        value = obj.summary_review_avg
+        return round(float(value), 2) if value is not None else None
+
+
+class ProductRankingSerializer(ProductSummarySerializer):
+    rankDiff = serializers.SerializerMethodField()
+
+    class Meta(ProductSummarySerializer.Meta):
+        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg", "rankDiff")
 
     def get_rankDiff(self, obj):
         current_ranks = self.context.get("current_ranks", {})
@@ -272,79 +319,10 @@ class ProductRankingSerializer(serializers.ModelSerializer):
         prev = prev_ranks.get(obj.id)
 
         if current is None or prev is None:
-            return None  # 이전 50위권 밖이거나 데이터 없음 → NEW 처리 가능
+            return None
 
-        return prev - current  # 양수면 상승, 음수면 하락, 0이면 동일
+        return prev - current
 
-    def get_reviewCount(self, obj):
-        return obj.reviews.count()
-
-    def get_reviewAvg(self, obj):
-        agg = obj.reviews.aggregate(avg=Avg("rate"))
-        value = agg.get("avg")
-        return round(float(value), 2) if value is not None else None
-
-class ProductsListSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    reviewCount = serializers.SerializerMethodField()
-    reviewAvg = serializers.SerializerMethodField()
-    class Meta:
-        model = Product
-        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg")
-
-    def get_image(self, obj):
-        first_image = obj.images.order_by("id").first()
-        return first_image.url if first_image else None
-
-    def get_reviewCount(self, obj):
-        return obj.reviews.count()
-
-    def get_reviewAvg(self, obj):
-        agg = obj.reviews.aggregate(avg=Avg("rate"))
-        value = agg.get("avg")
-        return round(float(value), 2) if value is not None else None
-
-class ProductSearchSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    reviewCount = serializers.SerializerMethodField()
-    reviewAvg = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Product
-        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg")
-
-    def get_image(self, obj):
-        first_image = obj.images.order_by("id").first()
-        return first_image.url if first_image else None
-
-    def get_reviewCount(self, obj):
-        return obj.reviews.count()
-
-    def get_reviewAvg(self, obj):
-        agg = obj.reviews.aggregate(avg=Avg("rate"))
-        value = agg.get("avg")
-        return round(float(value), 2) if value is not None else None
-
-class MainSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    reviewCount = serializers.SerializerMethodField()
-    reviewAvg = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Product
-        fields = ("id", "name", "image", "company", "reviewCount", "reviewAvg")
-
-    def get_image(self, obj):
-        first_image = obj.images.order_by("id").first()
-        return first_image.url if first_image else None
-
-    def get_reviewCount(self, obj):
-        return obj.reviews.count()
-
-    def get_reviewAvg(self, obj):
-        agg = obj.reviews.aggregate(avg=Avg("rate"))
-        value = agg.get("avg")
-        return round(float(value), 2) if value is not None else None
 
 class ProductRequestSerializer(serializers.ModelSerializer):
     class Meta:

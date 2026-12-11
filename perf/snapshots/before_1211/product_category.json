@@ -1,0 +1,61 @@
+[
+  {
+    "category": "다이어트 보조제",
+    "middleCategories": [
+      {
+        "category": "건강기능식품",
+        "smallCategories": [
+          "체지방 관리",
+          "혈당 조절",
+          "장 건강 개선"
+        ]
+      },
+      {
+        "category": "일반 다이어트 보조제",
+        "smallCategories": [
+          "기타가공품"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "다이어트 식품",
+    "middleCategories": [
+      {
+        "category": "음료",
+        "smallCategories": [
+          "칼로리 Zero",
+          "당류 Zero",
+          "저당"
+        ]
+      },
+      {
+        "category": "아이스크림",
+        "smallCategories": [
+          "칼로리 Zero",
+          "당류 Zero",
+          "저당"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "다이소 제품",
+    "middleCategories": [
+      {
+        "category": "건강기능식품",
+        "smallCategories": [
+          "체지방 관리",
+          "혈당 조절",
+          "장 건강 개선"
+        ]
+      },
+      {
+        "category": "일반 다이어트 보조제",
+        "smallCategories": [
+          "기타가공품"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "body": {
+    "count": 12,
+    "next": null,
+    "previous": "http://testserver/products/list/",
+    "results": [
+      {
+        "company": "자차제약",
+        "id": 1006,
+        "image": "https://cdn.test/products/1106.jpg",
+        "name": "체지방 신상품",
+        "reviewAvg": 5.0,
+        "reviewCount": 1
+      },
+      {
+        "company": "다라바이오",
+        "id": 1010,
+        "image": "https://cdn.test/products/1110.jpg",
+        "name": "전체 카테고리 제품",
+        "reviewAvg": null,
+        "reviewCount": 0
+      }
+    ]
+  },
+  "status": 200
+}

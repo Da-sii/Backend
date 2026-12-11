@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "company": "스키니랩",
+      "id": 113,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/c9ab6882a4834352a0878579fc42b552.png",
+      "name": "스키니랩 다이글로핏 다이어트"
+    },
+    {
+      "company": "비피움",
+      "id": 102,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/9146737057aa4c258a12b10b9401ae58.png",
+      "name": "비피움 혈당&다이어트 커피맛"
+    },
+    {
+      "company": "아일로",
+      "id": 120,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/572124d606d047f9bf56c2e70e39a853.png",
+      "name": "아일로 차전자피환"
+    }
+  ],
+  "success": true
+}

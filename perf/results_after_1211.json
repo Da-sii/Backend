@@ -1,0 +1,380 @@
+{
+  "label": "after_1211",
+  "measured_at": "2026-12-11T05:32:11+00:00",
+  "commit": "2329632566a5ed980798df249e57b39c25920d43",
+  "branch": "refactor/#294_query",
+  "modified_tracked_files": [],
+  "db_host": "aws-1-ap-northeast-2.pooler.supabase.com",
+  "method": {
+    "client": "DRF APIClient (Django test client, in-process 호출)",
+    "network": "클라이언트↔Django 네트워크 시간 미포함. Django↔DB 왕복 시간은 포함",
+    "timer": "client.get() 호출 직전~직후 (time.perf_counter)",
+    "query_capture": "CaptureQueriesContext, 요청 트랜잭션 안쪽에서 캡처 (BEGIN/ROLLBACK 미포함, 뷰 내부 SAVEPOINT는 포함)"
+  },
+  "isolation": "요청마다 transaction.atomic() + set_rollback(True)로 감싸 DB 변경을 원복한다. product_detail은 실제로 viewCount를 올리고 product_daily_view를 생성/갱신하지만 요청 종료 시 롤백된다. checkpoints의 스냅샷이 baseline과 같다는 것이 그 확인이다. 롤백 때문에 product_detail은 매 요청이 '그날 첫 조회' 경로(daily_view INSERT + SAVEPOINT)를 탄다.",
+  "n1_rule": {
+    "threshold": 3,
+    "description": "마지막 측정 요청의 SQL에서 문자열·숫자 리터럴을 ?로 바꾼 뒤, 같은 형태가 threshold회 이상 반복되면 N+1 의심으로 표시(상위 3개).",
+    "note": "쿼리가 많아도 서로 다른 형태라면 표시되지 않는다 (예: product_detail)."
+  },
+  "warmup_per_endpoint": 3,
+  "iterations_per_endpoint": 30,
+  "status": "completed",
+  "abort_reason": null,
+  "completed_endpoints": 15,
+  "planned_endpoints": 15,
+  "benchmark_user": {
+    "id": 185,
+    "email": "benchmark.baseline@dasii.local",
+    "review_count": 0
+  },
+  "fixture_ids": {
+    "product_id": 203,
+    "review_id": 17,
+    "guide_id": 1
+  },
+  "baseline_snapshot": {
+    "product_id": 203,
+    "view_count": 12,
+    "total_view_count": 7408,
+    "daily_view_row_count": 3598,
+    "daily_view_sum": 7408
+  },
+  "checkpoints": [
+    {
+      "after_n": 5,
+      "snapshot": {
+        "product_id": 203,
+        "view_count": 12,
+        "total_view_count": 7408,
+        "daily_view_row_count": 3598,
+        "daily_view_sum": 7408
+      },
+      "ok": true
+    },
+    {
+      "after_n": 10,
+      "snapshot": {
+        "product_id": 203,
+        "view_count": 12,
+        "total_view_count": 7408,
+        "daily_view_row_count": 3598,
+        "daily_view_sum": 7408
+      },
+      "ok": true
+    },
+    {
+      "after_n": 15,
+      "snapshot": {
+        "product_id": 203,
+        "view_count": 12,
+        "total_view_count": 7408,
+        "daily_view_row_count": 3598,
+        "daily_view_sum": 7408
+      },
+      "ok": true
+    }
+  ],
+  "final_snapshot_ok": true,
+  "results": [
+    {
+      "name": "product_ranking",
+      "method": "GET",
+      "path": "/products/ranking/",
+      "params": {
+        "period": "daily"
+      },
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 43.77,
+      "p50_ms": 43.93,
+      "p95_ms": 49.53,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 33.5,
+      "n1_suspects": [],
+      "response_items": {
+        "results": 10
+      }
+    },
+    {
+      "name": "product_ranking_category",
+      "method": "GET",
+      "path": "/products/ranking/category/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 30.74,
+      "p50_ms": 30.85,
+      "p95_ms": 32.4,
+      "avg_query_count": 1,
+      "min_query_count": 1,
+      "max_query_count": 1,
+      "avg_query_time_ms": 25.67,
+      "n1_suspects": [],
+      "response_items": {
+        "topSmallCategories": 14
+      }
+    },
+    {
+      "name": "product_list",
+      "method": "GET",
+      "path": "/products/list/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 72.26,
+      "p50_ms": 71.84,
+      "p95_ms": 75.65,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 62.1,
+      "n1_suspects": [],
+      "response_items": {
+        "results": 10
+      }
+    },
+    {
+      "name": "product_category",
+      "method": "GET",
+      "path": "/products/category/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 46.75,
+      "p50_ms": 46.4,
+      "p95_ms": 52.56,
+      "avg_query_count": 3,
+      "min_query_count": 3,
+      "max_query_count": 3,
+      "avg_query_time_ms": 39.07,
+      "n1_suspects": [],
+      "response_items": {
+        "_root": 3
+      }
+    },
+    {
+      "name": "product_search",
+      "method": "GET",
+      "path": "/products/search/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 71.13,
+      "p50_ms": 70.8,
+      "p95_ms": 76.0,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 61.57,
+      "n1_suspects": [],
+      "response_items": {
+        "results": 10
+      }
+    },
+    {
+      "name": "product_main",
+      "method": "GET",
+      "path": "/products/main/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 76.04,
+      "p50_ms": 76.0,
+      "p95_ms": 79.37,
+      "avg_query_count": 3,
+      "min_query_count": 3,
+      "max_query_count": 3,
+      "avg_query_time_ms": 63.0,
+      "n1_suspects": [],
+      "response_items": {
+        "topSmallCategories": 14,
+        "topProductsToday": 10,
+        "randomGuides": 8
+      }
+    },
+    {
+      "name": "banner_list",
+      "method": "GET",
+      "path": "/banners/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 35.97,
+      "p50_ms": 35.62,
+      "p95_ms": 40.5,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 30.33,
+      "n1_suspects": [],
+      "response_items": {
+        "_root": 5
+      }
+    },
+    {
+      "name": "ingredient_guide_list",
+      "method": "GET",
+      "path": "/ingredients/guides/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 36.93,
+      "p50_ms": 36.87,
+      "p95_ms": 39.97,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 31.9,
+      "n1_suspects": [],
+      "response_items": {
+        "results": 8
+      }
+    },
+    {
+      "name": "product_detail",
+      "method": "GET",
+      "path": "/products/203/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 168.61,
+      "p50_ms": 168.13,
+      "p95_ms": 174.21,
+      "avg_query_count": 14,
+      "min_query_count": 14,
+      "max_query_count": 14,
+      "avg_query_time_ms": 149.47,
+      "n1_suspects": [],
+      "response_items": {
+        "hashtags": 0,
+        "smallCategories": 1,
+        "ranking": 1,
+        "images": 1,
+        "reviewImages": 4,
+        "ingredients": 2,
+        "otherIngredients": 0
+      }
+    },
+    {
+      "name": "review_list",
+      "method": "GET",
+      "path": "/review/product/203/reviews/0/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 69.56,
+      "p50_ms": 69.06,
+      "p95_ms": 73.86,
+      "avg_query_count": 5,
+      "min_query_count": 5,
+      "max_query_count": 5,
+      "avg_query_time_ms": 58.37,
+      "n1_suspects": [],
+      "response_items": {
+        "reviews": 4
+      }
+    },
+    {
+      "name": "review_product_images",
+      "method": "GET",
+      "path": "/review/product/203/images/0/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 44.03,
+      "p50_ms": 44.22,
+      "p95_ms": 47.07,
+      "avg_query_count": 3,
+      "min_query_count": 3,
+      "max_query_count": 3,
+      "avg_query_time_ms": 38.73,
+      "n1_suspects": [],
+      "response_items": {
+        "image_urls": 4
+      }
+    },
+    {
+      "name": "review_rating_stats",
+      "method": "GET",
+      "path": "/review/product/203/rating/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 34.6,
+      "p50_ms": 34.28,
+      "p95_ms": 38.05,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 29.47,
+      "n1_suspects": [],
+      "response_items": {}
+    },
+    {
+      "name": "ingredient_guide_detail",
+      "method": "GET",
+      "path": "/ingredients/guides/1/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 34.71,
+      "p50_ms": 33.91,
+      "p95_ms": 37.18,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 30.07,
+      "n1_suspects": [],
+      "response_items": {
+        "keyPoints": 5,
+        "sources": 5
+      }
+    },
+    {
+      "name": "review_detail",
+      "method": "GET",
+      "path": "/review/detail/17/",
+      "params": {},
+      "auth": false,
+      "status_code": 200,
+      "avg_ms": 35.42,
+      "p50_ms": 34.21,
+      "p95_ms": 42.08,
+      "avg_query_count": 2,
+      "min_query_count": 2,
+      "max_query_count": 2,
+      "avg_query_time_ms": 30.83,
+      "n1_suspects": [],
+      "response_items": {}
+    },
+    {
+      "name": "random_products",
+      "method": "GET",
+      "path": "/review/random-products/",
+      "params": {},
+      "auth": true,
+      "status_code": 200,
+      "avg_ms": 45.2,
+      "p50_ms": 45.21,
+      "p95_ms": 48.57,
+      "avg_query_count": 3,
+      "min_query_count": 3,
+      "max_query_count": 3,
+      "avg_query_time_ms": 38.83,
+      "n1_suspects": [],
+      "response_items": {
+        "products": 3
+      }
+    }
+  ],
+  "excluded": [
+    "product_coupang_redirect: 외부 쿠팡 API 호출",
+    "POST/PUT/DELETE류: 데이터 변경 요청",
+    "mypage_user_info: 로그인 경로를 재려면 테스트 계정 토큰이 필요한데, 이전 측정은 비로그인으로 즉시 반환되는 경로(쿼리 0개)만 재서 의미가 없어 제외",
+    "review_user_check: 비로그인이면 쿼리 없이 즉시 반환되는 경로만 측정돼 제외",
+    "user_reviews: 테스트 계정의 리뷰가 0개라 빈 목록만 측정돼 제외"
+  ]
+}

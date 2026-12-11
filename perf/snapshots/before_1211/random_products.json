@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "company": "닥터블릿",
+      "id": 67,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5c3f63660f1743b8b2ec58fb19ae6661.png",
+      "name": "닥터블릿 푸응 나이트버닝 프로"
+    },
+    {
+      "company": "뉴트리가든",
+      "id": 55,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/4dc1b31d-965c-4528-b943-1d7536031d65_뉴트리가든 혈당·혈행·혈압 코큐텐블러드Q.png",
+      "name": "뉴트리가든 혈당·혈행·혈압 코큐텐블러드Q"
+    },
+    {
+      "company": "닥터브라이언",
+      "id": 62,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/603e83dade14421baf43af632f4e531b.png",
+      "name": "닥터브라이언 밸런스핏 가르시니아&비타민B"
+    }
+  ],
+  "success": true
+}

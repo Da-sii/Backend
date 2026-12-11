@@ -1,0 +1,106 @@
+{
+  "body": {
+    "company": "가나제약",
+    "coupang": "https://link.test/1001",
+    "hashtags": [
+      "탄수중독",
+      "체지방",
+      "카테킨"
+    ],
+    "id": 1001,
+    "images": [
+      {
+        "url": "https://cdn.test/products/1101.jpg"
+      },
+      {
+        "url": "https://cdn.test/products/1102.jpg"
+      }
+    ],
+    "ingredients": [
+      {
+        "amount": "750mg",
+        "effect": [
+          "가르시니아 캄보지아 추출물 효과"
+        ],
+        "guideId": 701,
+        "ingredientName": "가르시니아 캄보지아 추출물",
+        "mainIngredient": "가르시니아 캄보지아 추출물 주성분",
+        "maxRecommended": "1000mg",
+        "minRecommended": "500mg",
+        "sideEffect": [],
+        "status": "적정"
+      },
+      {
+        "amount": "300mg",
+        "effect": [
+          "녹차 추출물 효과"
+        ],
+        "guideId": null,
+        "ingredientName": "녹차 추출물",
+        "mainIngredient": "녹차 추출물 주성분",
+        "maxRecommended": null,
+        "minRecommended": null,
+        "sideEffect": [],
+        "status": "unknown"
+      }
+    ],
+    "ingredientsCount": 2,
+    "isMyReview": true,
+    "name": "다이어트 컷 프로",
+    "otherIngredients": [
+      {
+        "otherIngredientName": "결정셀룰로스"
+      },
+      {
+        "otherIngredientName": "스테아린산 마그네슘"
+      }
+    ],
+    "otherIngredientsCount": 2,
+    "productType": "건강기능식품",
+    "ranking": [
+      {
+        "bigCategory": "다이어트",
+        "monthlyRank": 1,
+        "smallCategory": "체지방감소"
+      },
+      {
+        "bigCategory": "다이어트",
+        "monthlyRank": 1,
+        "smallCategory": "탄수차단"
+      }
+    ],
+    "reviewAvg": 4.0,
+    "reviewCount": 3,
+    "reviewImages": [
+      {
+        "url": "https://cdn.test/reviews/1207.jpg"
+      },
+      {
+        "url": "https://cdn.test/reviews/1206.jpg"
+      },
+      {
+        "url": "https://cdn.test/reviews/1205.jpg"
+      },
+      {
+        "url": "https://cdn.test/reviews/1204.jpg"
+      },
+      {
+        "url": "https://cdn.test/reviews/1203.jpg"
+      },
+      {
+        "url": "https://cdn.test/reviews/1202.jpg"
+      }
+    ],
+    "smallCategories": [
+      {
+        "category": "체지방감소",
+        "iconUrl": "https://cdn.test/icons/401.png"
+      },
+      {
+        "category": "탄수차단",
+        "iconUrl": ""
+      }
+    ]
+  },
+  "status": 200
+}

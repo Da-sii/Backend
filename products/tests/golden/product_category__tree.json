@@ -1,0 +1,40 @@
+{
+  "body": [
+    {
+      "category": "다이어트",
+      "middleCategories": [
+        {
+          "category": "체지방",
+          "smallCategories": [
+            "체지방감소",
+            "식욕억제",
+            "전체"
+          ]
+        },
+        {
+          "category": "탄수화물",
+          "smallCategories": [
+            "탄수차단"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "건강",
+      "middleCategories": [
+        {
+          "category": "장건강",
+          "smallCategories": [
+            "유산균",
+            "빈소분류"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "빈대분류",
+      "middleCategories": []
+    }
+  ],
+  "status": 200
+}

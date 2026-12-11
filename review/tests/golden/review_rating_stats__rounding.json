@@ -1,0 +1,16 @@
+{
+  "body": {
+    "average_rating": 3.3,
+    "product_id": 1003,
+    "rating_distribution": {
+      "1": 0,
+      "2": 0,
+      "3": 2,
+      "4": 1,
+      "5": 0
+    },
+    "success": true,
+    "total_reviews": 3
+  },
+  "status": 200
+}

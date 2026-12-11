@@ -1,0 +1,97 @@
+{
+  "count": 44,
+  "next": "http://127.0.0.1/products/ranking/?page=2&period=daily",
+  "previous": null,
+  "results": [
+    {
+      "company": "푸드올로지",
+      "id": 3,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5907be93-bb18-40df-bc25-5461f99c480d_콜레올로지 컷팅 젤리.png",
+      "name": "콜레올로지 컷팅 젤리",
+      "rankDiff": 0,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "푸드올로지",
+      "id": 29,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/c7f2687e-5e62-4677-90f0-08be1703a1fe_콜레올로지 쾌변 젤리.png",
+      "name": "콜레올로지 쾌변 젤리",
+      "rankDiff": 16,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "오브맘",
+      "id": 183,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/a1504187000c4ef9856632a8ba440bcb.png",
+      "name": "오브맘 다이어트 홀릭",
+      "rankDiff": 11,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "대웅제약",
+      "id": 187,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/a7a4e18aac3b4dcab2d2c11ad8c3d356.png",
+      "name": "대웅제약 녹차카테킨",
+      "rankDiff": 32,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터블릿",
+      "id": 189,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/e0dc5607220444b08a1a509ed616ad89.png",
+      "name": "닥터블릿 푸응 7days 데일리버닝",
+      "rankDiff": 10,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "프로뉴트리션",
+      "id": 8,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/c7a9547b-6ffc-41ff-9e1d-96def2864ced_프로뉴트리션 클로라인.png",
+      "name": "프로뉴트리션 클로라인",
+      "rankDiff": -4,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "그린몬스터",
+      "id": 37,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/45c004fe048c4a56a3a27e0cfc42b009.png",
+      "name": "그린몬스터 지방타파 다이어트 칼로아웃 잔티젠+",
+      "rankDiff": 4,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "네츄럴굿띵스",
+      "id": 53,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/281d24c0-1c96-4065-bf05-830e289a5b30_네츄럴굿띵스 잇츠 차전자피.png",
+      "name": "네츄럴굿띵스 잇츠 차전자피",
+      "rankDiff": 4,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "니아르",
+      "id": 58,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/76291eb4-8de1-407b-b06f-85c48deb8597_니아르 액티포닌 돌외잎.png",
+      "name": "니아르 액티포닌 돌외잎",
+      "rankDiff": -6,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터프리오",
+      "id": 70,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5a387662b27e47faabbda802c3892f18.png",
+      "name": "닥터프리오 당케어 패밀리",
+      "rankDiff": -6,
+      "reviewAvg": null,
+      "reviewCount": 0
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "body": {
+    "products": [
+      {
+        "company": "다라바이오",
+        "id": 1002,
+        "image": "",
+        "name": "빈 제품"
+      },
+      {
+        "company": "다라바이오",
+        "id": 1010,
+        "image": "https://cdn.test/products/1110.jpg",
+        "name": "전체 카테고리 제품"
+      },
+      {
+        "company": "사아랩",
+        "id": 1012,
+        "image": "",
+        "name": "카테고리 없는 제품"
+      }
+    ],
+    "success": true
+  },
+  "status": 200
+}

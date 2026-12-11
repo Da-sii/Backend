@@ -1,0 +1,190 @@
+{
+  "randomGuides": [
+    {
+      "id": 5,
+      "name": "녹차추출물"
+    },
+    {
+      "id": 8,
+      "name": "공액리놀레산"
+    },
+    {
+      "id": 1,
+      "name": "가르시니아캄보지아(HCA)"
+    },
+    {
+      "id": 7,
+      "name": "셀렌"
+    },
+    {
+      "id": 3,
+      "name": "프락토올리고당"
+    },
+    {
+      "id": 2,
+      "name": "판토텐산"
+    },
+    {
+      "id": 6,
+      "name": "바나바잎추출물"
+    },
+    {
+      "id": 4,
+      "name": "인동덩굴꽃봉오리추출물"
+    }
+  ],
+  "topProductsToday": [
+    {
+      "company": "푸드올로지",
+      "id": 3,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5907be93-bb18-40df-bc25-5461f99c480d_콜레올로지 컷팅 젤리.png",
+      "name": "콜레올로지 컷팅 젤리",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터아돌",
+      "id": 6,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/fda9eead-5ec5-4826-b072-275612e800ab_Frame 38.png",
+      "name": "닥터아돌 카테킨아세로라 C D",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "센트",
+      "id": 9,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/884046fd-791e-4e81-b340-f0692988c9ba_센트디.png",
+      "name": "센트디 fast shot 10일 다이어트",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "미에로화이바",
+      "id": 11,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/cc80fb69-7cbb-4e1b-b541-d3a90238d04d_미에로화이바 데이톡.png",
+      "name": "미에로화이바 데이톡",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "그린몬스터",
+      "id": 36,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/14873467-1fcd-463e-b832-fa94794ed5f8_그린몬스터 맨 다이어트 피지컬 부스터.png",
+      "name": "그린몬스터 맨 다이어트 피지컬 부스터",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "뉴오리진",
+      "id": 54,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/eac1f0ee-9b94-4ce4-93a6-7a0607ec3809_뉴오리진 혈당&면역케어.png",
+      "name": "뉴오리진 혈당&면역케어",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터프리오",
+      "id": 70,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5a387662b27e47faabbda802c3892f18.png",
+      "name": "닥터프리오 당케어 패밀리",
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "칼로(Kalo)",
+      "id": 2,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/2be06822-fcb0-4e0e-94d3-effb179a83eb_칼로 스탑.png",
+      "name": "칼로 스탑 PLUS",
+      "reviewAvg": 3.0,
+      "reviewCount": 1
+    },
+    {
+      "company": "바이탈뷰티",
+      "id": 4,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/0b444bec-c7a9-450c-831e-70a154965b64_Frame 34.png",
+      "name": "메타그린 슬림업",
+      "reviewAvg": 3.0,
+      "reviewCount": 1
+    },
+    {
+      "company": "칼로(Kalo)",
+      "id": 5,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/0f9195e2-0c9a-4de0-8ea7-fbeb4a95ddd1_칼로 컨트롤.png",
+      "name": "칼로 컨트롤 PLUS",
+      "reviewAvg": null,
+      "reviewCount": 0
+    }
+  ],
+  "topSmallCategories": [
+    {
+      "bigCategory": "다이어트 보조제",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "체지방 관리"
+    },
+    {
+      "bigCategory": "다이어트 보조제",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "장 건강 개선"
+    },
+    {
+      "bigCategory": "다이소 제품",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "체지방 관리"
+    },
+    {
+      "bigCategory": "다이어트 보조제",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "혈당 조절"
+    },
+    {
+      "bigCategory": "다이소 제품",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "혈당 조절"
+    },
+    {
+      "bigCategory": "다이소 제품",
+      "middleCategory": "건강기능식품",
+      "smallCategory": "장 건강 개선"
+    },
+    {
+      "bigCategory": "다이어트 보조제",
+      "middleCategory": "일반 다이어트 보조제",
+      "smallCategory": "기타가공품"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "음료",
+      "smallCategory": "칼로리 Zero"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "아이스크림",
+      "smallCategory": "칼로리 Zero"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "음료",
+      "smallCategory": "당류 Zero"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "아이스크림",
+      "smallCategory": "당류 Zero"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "음료",
+      "smallCategory": "저당"
+    },
+    {
+      "bigCategory": "다이어트 식품",
+      "middleCategory": "아이스크림",
+      "smallCategory": "저당"
+    },
+    {
+      "bigCategory": "다이소 제품",
+      "middleCategory": "일반 다이어트 보조제",
+      "smallCategory": "기타가공품"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "body": {
+    "count": 2,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "company": "가나제약",
+        "id": 1001,
+        "image": "https://cdn.test/products/1101.jpg",
+        "name": "다이어트 컷 프로",
+        "reviewAvg": 4.0,
+        "reviewCount": 3
+      },
+      {
+        "company": "마바헬스",
+        "id": 1003,
+        "image": "https://cdn.test/products/1103.jpg",
+        "name": "가르시니아 캄보지아 플러스",
+        "reviewAvg": 3.33,
+        "reviewCount": 3
+      }
+    ]
+  },
+  "status": 200
+}

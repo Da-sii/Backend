@@ -1,0 +1,97 @@
+{
+  "count": 24,
+  "next": "http://127.0.0.1/products/ranking/?page=2&period=daily",
+  "previous": null,
+  "results": [
+    {
+      "company": "대웅제약",
+      "id": 187,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/a7a4e18aac3b4dcab2d2c11ad8c3d356.png",
+      "name": "대웅제약 녹차카테킨",
+      "rankDiff": 0,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터블릿",
+      "id": 189,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/e0dc5607220444b08a1a509ed616ad89.png",
+      "name": "닥터블릿 푸응 7days 데일리버닝",
+      "rankDiff": 0,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "푸드올로지",
+      "id": 3,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5907be93-bb18-40df-bc25-5461f99c480d_콜레올로지 컷팅 젤리.png",
+      "name": "콜레올로지 컷팅 젤리",
+      "rankDiff": 8,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터아돌",
+      "id": 6,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/fda9eead-5ec5-4826-b072-275612e800ab_Frame 38.png",
+      "name": "닥터아돌 카테킨아세로라 C D",
+      "rankDiff": -1,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터프리오",
+      "id": 70,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/5a387662b27e47faabbda802c3892f18.png",
+      "name": "닥터프리오 당케어 패밀리",
+      "rankDiff": 1,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "프로뉴트리션",
+      "id": 8,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/c7a9547b-6ffc-41ff-9e1d-96def2864ced_프로뉴트리션 클로라인.png",
+      "name": "프로뉴트리션 클로라인",
+      "rankDiff": -2,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "센트",
+      "id": 9,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/884046fd-791e-4e81-b340-f0692988c9ba_센트디.png",
+      "name": "센트디 fast shot 10일 다이어트",
+      "rankDiff": 5,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "미에로화이바",
+      "id": 11,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/cc80fb69-7cbb-4e1b-b541-d3a90238d04d_미에로화이바 데이톡.png",
+      "name": "미에로화이바 데이톡",
+      "rankDiff": 5,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "닥터아돌",
+      "id": 20,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/75eb544e-7822-4da4-9871-e9f811413daf_닥터아돌 위디어트 히카바이오틱스.png",
+      "name": "닥터아돌 위디어트 히카바이오틱스 하이드록시트르산",
+      "rankDiff": -4,
+      "reviewAvg": null,
+      "reviewCount": 0
+    },
+    {
+      "company": "스키니랩",
+      "id": 112,
+      "image": "https://dlwh1vi7j26ym.cloudfront.net/products/0de3bf91aec2462d90d92d0880b41201.png",
+      "name": "스키니랩 레드핏 나이트 다이어트",
+      "rankDiff": -3,
+      "reviewAvg": null,
+      "reviewCount": 0
+    }
+  ]
+}

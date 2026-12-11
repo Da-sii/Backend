@@ -1,0 +1,33 @@
+{
+  "body": {
+    "company": "다라바이오",
+    "coupang": null,
+    "hashtags": [],
+    "id": 1002,
+    "images": [],
+    "ingredients": [],
+    "ingredientsCount": 0,
+    "isMyReview": false,
+    "name": "빈 제품",
+    "otherIngredients": [],
+    "otherIngredientsCount": 0,
+    "productType": "건강기능식품",
+    "ranking": [
+      {
+        "bigCategory": "다이어트",
+        "monthlyRank": null,
+        "smallCategory": "체지방감소"
+      }
+    ],
+    "reviewAvg": null,
+    "reviewCount": 0,
+    "reviewImages": [],
+    "smallCategories": [
+      {
+        "category": "체지방감소",
+        "iconUrl": "https://cdn.test/icons/401.png"
+      }
+    ]
+  },
+  "status": 200
+}

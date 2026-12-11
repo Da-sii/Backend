@@ -1,0 +1,68 @@
+{
+  "product_id": 203,
+  "product_info": {
+    "company": "종근당건강",
+    "id": 203,
+    "image": "https://dlwh1vi7j26ym.cloudfront.net/products/97b84708d87a434f88eb89a05e39a32b.png",
+    "name": "락토핏 생유산균 이뮨 맥스 19"
+  },
+  "reviews": [
+    {
+      "date": "2026-11-28",
+      "images": [
+        {
+          "id": 19,
+          "url": "203/17/e51690a2-eb8c-4643-913c-1ce5396ed932.heic"
+        }
+      ],
+      "rate": 3,
+      "review": "그냥 평범한 유산균 그 이상도 이하도 아님",
+      "review_id": 17,
+      "updated": false,
+      "user_nickname": "user357414"
+    },
+    {
+      "date": "2026-10-17",
+      "images": [
+        {
+          "id": 17,
+          "url": "203/15/f3e62bee-1147-4036-b06e-7f879cf0cc66.heic"
+        }
+      ],
+      "rate": 4,
+      "review": "딸기향이 나는데 딸기맛은 막 나지는 않아요 기본 락토핏이랑 비슷하게 맛있어요",
+      "review_id": 15,
+      "updated": false,
+      "user_nickname": "방다연"
+    },
+    {
+      "date": "2026-10-17",
+      "images": [
+        {
+          "id": 16,
+          "url": "203/14/92201466-4734-429d-a1aa-2a56745b9c5b.heic"
+        }
+      ],
+      "rate": 4,
+      "review": "약간 해열제 느낌?의 딸기맛이에요\n먹기 편해서 좋은 거 같아요",
+      "review_id": 14,
+      "updated": false,
+      "user_nickname": "띠라따띠"
+    },
+    {
+      "date": "2026-10-17",
+      "images": [
+        {
+          "id": 15,
+          "url": "203/13/d06f2de8-e3f8-417c-8e14-ac0c65e6f22e.jpg"
+        }
+      ],
+      "rate": 5,
+      "review": "일단 맛있어요\n딸기맛 맛있음\n그리고 제가 유당불내증이 있는데\n엥간 괜찮더라고요\n추천합니다",
+      "review_id": 13,
+      "updated": false,
+      "user_nickname": "uwol"
+    }
+  ],
+  "success": true
+}

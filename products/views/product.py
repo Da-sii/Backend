@@ -9,14 +9,15 @@ from django.shortcuts import redirect
 from datetime import timedelta
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
-from django.db.models import Sum, Count, Q
+from django.db.models import Avg, Count, Prefetch, Q, Sum
 from django.db.models.functions import Coalesce
 
 from products.models import Product, SmallCategory, ProductIngredient, ProductOtherIngredient, CategoryProduct, \
     ProductImage, ProductRequest, IngredientGuide
-from products.serializers import ProductDetailSerializer, ProductSearchSerializer, ProductRankingSerializer, \
-    ProductsListSerializer, MainSerializer, ProductRequestSerializer
+from products.serializers import ProductDetailSerializer, ProductRankingSerializer, ProductSummarySerializer, \
+    ProductRequestSerializer
 from products.serializers.ingredient import MainRandomGuideSerializer
+from products.serializers.product import annotate_product_summary
 from products.utils import record_view, upload_images_to_s3, remove_spaces, normalize_keyword
 from products.coupang import search_top_product_url, debug_search
 
@@ -25,10 +26,19 @@ class ProductDetailView(generics.RetrieveAPIView):
     queryset = (
         Product.objects
         .prefetch_related(
-            "ingredients__ingredient__guide",
+            Prefetch(
+                "ingredients",
+                queryset=ProductIngredient.objects.select_related("ingredient__guide"),
+            ),
             "images",
-            "reviews",
+            Prefetch(
+                "product_other_ingredients",
+                queryset=ProductOtherIngredient.objects.select_related(
+                    "other_ingredient"
+                ),
+            ),
         )
+        .annotate(review_count=Count("reviews"), review_avg=Avg("reviews__rate"))
     )
     serializer_class = ProductDetailSerializer
     permission_classes = [AllowAny]
@@ -129,7 +139,9 @@ class ProductRankingView(generics.ListAPIView):
         if category and category != "전체":
             queryset = queryset.filter(category_products__category__category=category)
 
-        ranked = queryset.annotate(totalViews=Sum("daily_views__views")).order_by("-totalViews", "id")[:50]
+        ranked = annotate_product_summary(
+            queryset.annotate(totalViews=Sum("daily_views__views"))
+        ).order_by("-totalViews", "id")[:50]
 
         # 변동 계산 컨텍스트 준비 (daily: 어제, monthly: 이전 30일)
         if period == "daily":
@@ -201,7 +213,7 @@ class ProductRankingView(generics.ListAPIView):
 
 # 제품 리스트 (필터/정렬/페이징)
 class ProductListView(generics.ListAPIView):
-    serializer_class = ProductsListSerializer
+    serializer_class = ProductSummarySerializer
     permission_classes = [AllowAny]
 
     class ListPagination(PageNumberPagination):
@@ -277,6 +289,8 @@ class ProductListView(generics.ListAPIView):
                 category_products__category__category=smallCategory
             ).distinct()
 
+        qs = annotate_product_summary(qs)
+
         if sort == "review_desc":
             return (
                 qs.annotate(review_count=Count("reviews", distinct=True))
@@ -301,7 +315,7 @@ class ProductListView(generics.ListAPIView):
 
 # 검색
 class ProductSearchView(generics.ListAPIView):
-    serializer_class = ProductSearchSerializer
+    serializer_class = ProductSummarySerializer
     permission_classes = [AllowAny]
 
     class ListPagination(PageNumberPagination):
@@ -403,6 +417,8 @@ class ProductSearchView(generics.ListAPIView):
                 Q(id__in=category_product_ids)
             ).distinct()
 
+        qs = annotate_product_summary(qs)
+
         if sort == "review_desc":
             return (
                 qs.annotate(review_count=Count("reviews", distinct=True))
@@ -440,6 +456,7 @@ class MainView(APIView):
 
         small_with_views = (
             SmallCategory.objects
+            .select_related("middle_category__big_category")
             .exclude(category="전체")
             .annotate(
                 totalViews=Coalesce(
@@ -454,15 +471,14 @@ class MainView(APIView):
         )
 
         # 오늘 조회수 상위 10개 제품
-        top_today_products = (
+        top_today_products = annotate_product_summary(
             Product.objects.annotate(
                 todayViews=Coalesce(
                     Sum("daily_views__views", filter=Q(daily_views__date=today)),
                     0,
                 )
             )
-            .order_by("-todayViews", "id")[:10]
-        )
+        ).order_by("-todayViews", "id")[:10]
 
         random_guides = (
             IngredientGuide.objects
@@ -481,7 +497,7 @@ class MainView(APIView):
             for sc in small_with_views
         ]
 
-        serializer = MainSerializer(top_today_products, many=True)
+        serializer = ProductSummarySerializer(top_today_products, many=True)
 
         response = {
             "topSmallCategories": categories_payload,
