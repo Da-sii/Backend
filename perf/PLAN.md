@@ -193,6 +193,8 @@ python manage.py test products review
 - [x] 단위 6: product_detail (9장 참고)
 - [x] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 (9장 참고)
 - [x] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록 (2026-12-11, BENCHMARK.md 6장)
+- [x] 운영 환경(Sentry) 배포 전 기준값 기록 (2026-12-11, BENCHMARK.md 7장)
+- [ ] 배포 후 14일 운영 데이터로 비교 → BENCHMARK.md 7장에 after 값 기록
 
 ## 7. 작업 규칙
 
