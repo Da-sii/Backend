@@ -194,7 +194,7 @@ python manage.py test products review
 - [x] 엔드포인트별 쿼리 수를 `assertNumQueries`로 고정 (9장 참고)
 - [x] 같은 날 before/after benchmark 측정 → BENCHMARK.md에 결과 기록 (2026-12-11, BENCHMARK.md 6장)
 - [x] 운영 환경(Sentry) 배포 전 기준값 기록 (2026-12-11, BENCHMARK.md 7장)
-- [ ] 배포 후 14일 운영 데이터로 비교 → BENCHMARK.md 7장에 after 값 기록
+- [x] 배포 후 14일 운영 데이터로 비교 → BENCHMARK.md 7장에 after 값 기록 (2026-12-27)
 
 ## 7. 작업 규칙
 
@@ -486,6 +486,9 @@ prefetch한 데이터는 `.all()`로 꺼낼 때만 쓰인다. `order_by`, `value
 - **DB 연결 재사용 검토**: 운영 트레이스에서 요청마다 DB 연결(`connect`)에 약 30ms가 든다 (BENCHMARK.md 7장). `CONN_MAX_AGE: 0`이라 요청마다 연결을 새로 맺기 때문이다. 쿼리 수를 2\~3개로 줄인 뒤에는 응답시간에서 이 비용의 비중이 커진다.
   - `CONN_MAX_AGE`를 늘리거나 커넥션 풀을 쓰는 방법을 검토한다.
   - Supabase 풀러 방식(session / transaction)과 Cloud Run 인스턴스 수에 따라 연결 수 제한에 걸릴 수 있어서, 적용 전에 따로 검증한다.
+- **4초 이상 걸리는 요청 원인 확인**: Cloud Run 요청 로그에서 rating과 reviews는 요청의 약 10%가 배포 전후 모두 4초 이상 걸렸다 (BENCHMARK.md 7장). 쿼리 수와 관계없는 대조군(reviews)에서도 같아서 콜드 스타트로 추정하지만 확인하지 않았다.
+  - 느린 요청의 시각과 Cloud Run 인스턴스 시작 로그를 맞춰 보고 원인부터 확인한다.
+  - 콜드 스타트가 맞으면 최소 인스턴스 수(`min-instances`)를 1로 두는 방법과 비용을 함께 검토한다.
 - **리뷰 상세 응답에서 작성자 이메일 제거 (review 앱)**: 리뷰 상세 API(`/review/detail/{id}/`)는 로그인 없이 호출할 수 있는데(`AllowAny`), 응답의 작성자 정보에 이메일이 들어 있다 (`review/views.py`의 `ReviewDetailView`). 리뷰 id가 순번이라 id를 바꿔가며 호출하면 리뷰 작성자 전원의 이메일을 모을 수 있다. benchmark 스냅샷(`perf/snapshots/*/review_detail.json`)을 보다가 발견했다.
   - 현재 리뷰 작성자는 모두 스태프 계정이라 당장 문제는 없다. 일반 사용자가 리뷰를 쓰기 전에 처리한다.
   - 앱이 이 필드를 쓰는지 먼저 확인한다. 쓰지 않으면 응답과 Swagger 예시에서 `email`을 뺀다. "내 리뷰인지" 판단에 쓰고 있다면 앱이 `id`로 비교하도록 먼저 바꾼다.
