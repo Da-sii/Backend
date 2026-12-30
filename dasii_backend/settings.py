@@ -18,6 +18,7 @@ import sentry_sdk
 
 from datetime import timedelta
 from sentry_sdk.integrations.django import DjangoIntegration
+from sentry_sdk.integrations.logging import ignore_logger
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -294,6 +295,7 @@ if not DEBUG and SENTRY_DSN:
         traces_sample_rate=0.1,
         send_default_pii=True,
     )
+    ignore_logger("django.security.DisallowedHost")
 
 # Gemini
 GEMINI_API_KEY = config('GEMINI_API_KEY')
